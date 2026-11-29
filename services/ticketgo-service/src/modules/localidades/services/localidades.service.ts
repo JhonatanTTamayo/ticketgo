@@ -1,4 +1,4 @@
-import { Injectable, Inject, NotFoundException, ConflictException, Logger } from '@nestjs/common';
+import { Injectable, Inject, Optional, NotFoundException, ConflictException, Logger } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { LOCALIDADES_REPOSITORY } from '../localidades.tokens';
 import { ESCENARIOS_REPOSITORY } from '../../escenarios/escenarios.tokens';
@@ -13,8 +13,8 @@ import { paginar } from '../../escenarios/dto/request/paginacion-in.dto';
 
 @Injectable()
 export class LocalidadesService implements ILocalidadesService {
- constructor(private readonly db:DataSource,@Inject(LOCALIDADES_REPOSITORY) private readonly repo:ILocalidadesRepository,@Inject(ESCENARIOS_REPOSITORY) private readonly other:IEscenariosRepository,@Inject(AUDIT_PUBLISHER) private readonly audit:IAuditPublisher) {}
- private emit(actor:Actor,accion:'CREATE'|'UPDATE'|'DELETE',id:string,antes:unknown,despues:unknown) {try {this.audit.publishChange({tipo:'CHANGE',servicioOrigen:'ticketgo',usuarioId:actor.sub,usuarioEmail:actor.email,rol:actor.rol,ip:actor.ip,accion,entidad:'Localidad',entidadId:id,estadoAnterior:antes,estadoNuevo:despues,ocurridoEn:new Date().toISOString()});} catch(err) {new Logger('LocalidadesService').warn(String(err));}}
+ constructor(private readonly db:DataSource,@Inject(LOCALIDADES_REPOSITORY) private readonly repo:ILocalidadesRepository,@Inject(ESCENARIOS_REPOSITORY) private readonly other:IEscenariosRepository,@Optional() @Inject(AUDIT_PUBLISHER) private readonly audit?:IAuditPublisher) {}
+ private emit(actor:Actor,accion:'CREATE'|'UPDATE'|'DELETE',id:string,antes:unknown,despues:unknown) {try {if(!this.audit){new Logger(this.constructor.name).warn('Auditoria pendiente de integracion');return;}this.audit.publishChange({tipo:'CHANGE',servicioOrigen:'ticketgo',usuarioId:actor.sub,usuarioEmail:actor.email,rol:actor.rol,ip:actor.ip,accion,entidad:'Localidad',entidadId:id,estadoAnterior:antes,estadoNuevo:despues,ocurridoEn:new Date().toISOString()});} catch(err) {new Logger('LocalidadesService').warn(String(err));}}
  private async get(id:string,tx?:EntityManager,lock=false) {const x=await this.repo.find(id,tx,lock);if(!x) throw new NotFoundException('Localidad no existe');return x;}
  private async run<T>(fn:(tx:EntityManager)=>Promise<T>):Promise<T> {try {return await this.db.transaction('READ COMMITTED',fn);} catch(e) {const code=(e as {driverError?:{code?:string}}).driverError?.code;if(code==='ER_DUP_ENTRY'||code==='ER_ROW_IS_REFERENCED_2') throw new ConflictException('Registro duplicado o con dependencias');throw e;}}
 private async escenario(id:string,tx?:EntityManager,lock=false) {const x=await this.other.find(id,tx,lock);if(!x)throw new NotFoundException('Escenario no existe');return x;}

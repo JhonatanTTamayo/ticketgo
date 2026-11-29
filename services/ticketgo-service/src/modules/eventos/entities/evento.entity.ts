@@ -1,4 +1,5 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, Index } from 'typeorm';
+import { Escenario } from '../../escenarios/entities/escenario.entity';
+import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, Index, ManyToOne, JoinColumn } from 'typeorm';
 export enum EstadoEvento { BORRADOR='BORRADOR', PUBLICADO='PUBLICADO', CANCELADO='CANCELADO' }
 @Entity('eventos')
 @Index(['estado','fechaHora'])
@@ -8,6 +9,7 @@ export class Evento {
  @Column({type:'text',nullable:true}) descripcion!: string|null;
  @Column({name:'fecha_hora',type:'datetime'}) fechaHora!: Date;
  @Column({name:'escenario_id',type:'uuid'}) escenarioId!: string;
+ @ManyToOne(()=>Escenario,{onDelete:'RESTRICT'}) @JoinColumn({name:'escenario_id'}) escenario!:Escenario;
  @Column({name:'organizador_id',type:'uuid'}) organizadorId!: string;
  @Column({type:'enum',enum:EstadoEvento,default:EstadoEvento.BORRADOR}) estado!: EstadoEvento;
  @Column({name:'publicado_en',type:'datetime',nullable:true}) publicadoEn!: Date|null;

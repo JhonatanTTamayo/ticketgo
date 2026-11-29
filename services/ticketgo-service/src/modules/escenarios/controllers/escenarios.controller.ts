@@ -1,8 +1,6 @@
+import { Roles, CurrentUser, Role } from '../../../integrations/local-security/security';
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, Inject, ParseUUIDPipe, HttpCode, Req } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOkResponse, ApiCreatedResponse } from '@nestjs/swagger';
-import { Roles } from '../../../common/decorators/roles.decorator';
-import { CurrentUser } from '../../../common/decorators/current-user.decorator';
-import { Role } from '../../../common/enums/role.enum';
 import { Actor } from '../../escenarios/interfaces/operacion.interface';
 import { PaginacionInDto } from '../../escenarios/dto/request/paginacion-in.dto';
 import { ESCENARIOS_SERVICE } from '../escenarios.tokens';
