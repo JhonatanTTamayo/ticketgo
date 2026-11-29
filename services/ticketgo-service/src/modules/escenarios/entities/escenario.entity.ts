@@ -1,32 +1,15 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-} from 'typeorm';
-import { Escenario } from '../../escenarios/entities/escenario.entity';
+import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, Unique  } from 'typeorm';
 
 @Entity('escenarios')
+@Unique(['nombre'])
 export class Escenario {
-  @PrimaryGeneratedColumn('uuid')
-  id!: string;
+@PrimaryGeneratedColumn('uuid') id!: string; 
+@Column({length: 255}) nombre!: string;
+@Column({length: 255}) direccion!: string;
+@Column({length: 255}) ciudad!: string;
 
-  @Column({ type: 'varchar', length: 150, unique: true })
-  nombre!: string;
-
-  @Column({ type: 'varchar', length: 255 })
-  direccion!: string;
-
-  @Column({ type: 'varchar', length: 100 })
-  ciudad!: string;
-
-  @Column({ type: 'int', unsigned: true })
-  capacidad!: number;
-
-  @CreateDateColumn({ name: 'created_at' })
-  createdAt!: Date;
-
-  @UpdateDateColumn({ name: 'updated_at' })
-  updatedAt!: Date;
+ @Column('int') capacidad!: number;
+ 
+ @CreateDateColumn({name:'created_at'}) createdAt!: Date;
+ @UpdateDateColumn({name:'updated_at'}) updatedAt!: Date;
 }
