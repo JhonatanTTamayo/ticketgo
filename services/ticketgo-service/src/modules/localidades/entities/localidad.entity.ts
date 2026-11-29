@@ -7,7 +7,7 @@ export class Localidad {
  @Column({length: 255}) nombre!: string;
 
  @Column('int') capacidad!: number;
- @Column({name:'escenario_id',type:'varchar',length:36}) escenarioId!: string;
+ @Column({name:'escenario_id',type:'uuid'}) escenarioId!: string;
  @ManyToOne(() => Escenario, {onDelete:'CASCADE'}) @JoinColumn({name:'escenario_id'}) escenario!: Escenario;
  @CreateDateColumn({name:'created_at'}) createdAt!: Date;
  @UpdateDateColumn({name:'updated_at'}) updatedAt!: Date;
