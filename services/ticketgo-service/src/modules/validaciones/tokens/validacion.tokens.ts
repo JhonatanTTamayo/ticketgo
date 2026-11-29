@@ -1,0 +1,1 @@
+export const VALIDACION_SERVICE = Symbol('VALIDACION_SERVICE');
