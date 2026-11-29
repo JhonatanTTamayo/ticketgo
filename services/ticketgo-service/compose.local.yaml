@@ -1,0 +1,14 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: local_root_only
+      MYSQL_DATABASE: ticketgo_local
+      MYSQL_USER: ticketgo
+      MYSQL_PASSWORD: local_ticketgo
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - ticketgo_local:/var/lib/mysql
+volumes:
+  ticketgo_local:
