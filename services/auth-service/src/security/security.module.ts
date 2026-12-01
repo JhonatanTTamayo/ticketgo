@@ -22,6 +22,6 @@ import { PASSWORD_HASHER, TOKEN_SERVICE } from './security.tokens';
     { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
     { provide: TOKEN_SERVICE, useClass: JwtTokenService },
   ],
-  exports: [PASSWORD_HASHER, TOKEN_SERVICE],
+  exports: [JwtModule, PASSWORD_HASHER, TOKEN_SERVICE],
 })
 export class SecurityModule {}
