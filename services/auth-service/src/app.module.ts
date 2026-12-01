@@ -6,6 +6,7 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { buildDatabaseConfig } from './config/database.config';
 import { validateEnvironment } from './config/env.validation';
+import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { SecurityModule } from './security/security.module';
 
@@ -18,6 +19,7 @@ import { SecurityModule } from './security/security.module';
     }),
     SecurityModule,
     UsersModule,
+    AuthModule,
   ],
   providers: [
     // El orden importa: primero se identifica al usuario (401) y luego se revisa su rol (403).
