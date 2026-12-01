@@ -1,7 +1,9 @@
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 
-export function buildDatabaseConfig(config: ConfigService): TypeOrmModuleOptions {
+export function buildDatabaseConfig(
+  config: ConfigService,
+): TypeOrmModuleOptions {
   return {
     type: 'mysql',
     host: config.getOrThrow<string>('DB_HOST'),

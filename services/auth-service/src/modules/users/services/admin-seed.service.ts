@@ -1,4 +1,9 @@
-import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnApplicationBootstrap,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Role } from '../../../common/enums/role.enum';
 import type { IPasswordHasher } from '../../../security/interfaces/password-hasher.interface';
@@ -12,7 +17,8 @@ export class AdminSeedService implements OnApplicationBootstrap {
   private readonly logger = new Logger(AdminSeedService.name);
 
   constructor(
-    @Inject(USERS_REPOSITORY) private readonly usersRepository: IUsersRepository,
+    @Inject(USERS_REPOSITORY)
+    private readonly usersRepository: IUsersRepository,
     @Inject(PASSWORD_HASHER) private readonly passwordHasher: IPasswordHasher,
     private readonly config: ConfigService,
   ) {}
@@ -20,7 +26,10 @@ export class AdminSeedService implements OnApplicationBootstrap {
   async onApplicationBootstrap(): Promise<void> {
     if ((await this.usersRepository.countByRole(Role.ADMIN)) > 0) return;
 
-    const email = this.config.getOrThrow<string>('ADMIN_EMAIL').trim().toLowerCase();
+    const email = this.config
+      .getOrThrow<string>('ADMIN_EMAIL')
+      .trim()
+      .toLowerCase();
     if (await this.usersRepository.existsByEmail(email)) {
       this.logger.warn(`No se creó el ADMIN: ${email} ya existe con otro rol`);
       return;
@@ -29,7 +38,9 @@ export class AdminSeedService implements OnApplicationBootstrap {
     await this.usersRepository.create({
       nombre: 'Administrador',
       email,
-      passwordHash: await this.passwordHasher.hash(this.config.getOrThrow<string>('ADMIN_PASSWORD')),
+      passwordHash: await this.passwordHasher.hash(
+        this.config.getOrThrow<string>('ADMIN_PASSWORD'),
+      ),
       rol: Role.ADMIN,
     });
     this.logger.log(`ADMIN inicial creado: ${email}`);

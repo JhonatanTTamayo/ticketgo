@@ -1,4 +1,9 @@
-import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Role } from '../../../common/enums/role.enum';
 import { UsersQueryDto } from '../dto/request/users-query.dto';
 import { UserResponseDto } from '../dto/response/user-response.dto';
@@ -11,7 +16,10 @@ import { USERS_REPOSITORY } from '../users.tokens';
 
 @Injectable()
 export class UsersService implements IUsersService {
-  constructor(@Inject(USERS_REPOSITORY) private readonly usersRepository: IUsersRepository) {}
+  constructor(
+    @Inject(USERS_REPOSITORY)
+    private readonly usersRepository: IUsersRepository,
+  ) {}
 
   async findAll(query: UsersQueryDto): Promise<UsersPageResponseDto> {
     const [usuarios, total] = await this.usersRepository.findPaginated(query);
@@ -28,14 +36,22 @@ export class UsersService implements IUsersService {
     return toUserResponse(await this.getUsuario(id));
   }
 
-  async changeRole(id: string, rol: Role, adminId: string): Promise<UserResponseDto> {
+  async changeRole(
+    id: string,
+    rol: Role,
+    adminId: string,
+  ): Promise<UserResponseDto> {
     this.preventSelfChange(id, adminId);
     const usuario = await this.getUsuario(id);
     usuario.rol = rol;
     return toUserResponse(await this.usersRepository.save(usuario));
   }
 
-  async changeStatus(id: string, activo: boolean, adminId: string): Promise<UserResponseDto> {
+  async changeStatus(
+    id: string,
+    activo: boolean,
+    adminId: string,
+  ): Promise<UserResponseDto> {
     this.preventSelfChange(id, adminId);
     const usuario = await this.getUsuario(id);
     usuario.activo = activo;
@@ -51,7 +67,9 @@ export class UsersService implements IUsersService {
   // Evita que un ADMIN se quite su propio rol o se desactive y el sistema quede sin administrador.
   private preventSelfChange(id: string, adminId: string): void {
     if (id === adminId) {
-      throw new ConflictException('Un administrador no puede modificar su propio rol o estado');
+      throw new ConflictException(
+        'Un administrador no puede modificar su propio rol o estado',
+      );
     }
   }
 }

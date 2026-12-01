@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Inject, Param, ParseUUIDPipe, Patch, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Query,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -28,7 +37,9 @@ import { USERS_SERVICE } from '../users.tokens';
 @Roles(Role.ADMIN)
 @Controller('users')
 export class UsersController {
-  constructor(@Inject(USERS_SERVICE) private readonly usersService: IUsersService) {}
+  constructor(
+    @Inject(USERS_SERVICE) private readonly usersService: IUsersService,
+  ) {}
 
   @Get()
   @ApiOkResponse({ type: UsersPageResponseDto })

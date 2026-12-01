@@ -55,7 +55,9 @@ class EnvironmentVariables {
   ADMIN_PASSWORD: string;
 }
 
-export function validateEnvironment(config: Record<string, unknown>): EnvironmentVariables {
+export function validateEnvironment(
+  config: Record<string, unknown>,
+): EnvironmentVariables {
   const variables = plainToInstance(EnvironmentVariables, config, {
     enableImplicitConversion: true,
   });
@@ -63,7 +65,10 @@ export function validateEnvironment(config: Record<string, unknown>): Environmen
 
   if (errors.length > 0) {
     const detail = errors
-      .map((error) => `${error.property}: ${Object.values(error.constraints ?? {}).join(', ')}`)
+      .map(
+        (error) =>
+          `${error.property}: ${Object.values(error.constraints ?? {}).join(', ')}`,
+      )
       .join('; ');
     throw new Error(`Variables de entorno inválidas -> ${detail}`);
   }

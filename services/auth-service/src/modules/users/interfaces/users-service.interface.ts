@@ -7,5 +7,9 @@ export interface IUsersService {
   findAll(query: UsersQueryDto): Promise<UsersPageResponseDto>;
   findOne(id: string): Promise<UserResponseDto>;
   changeRole(id: string, rol: Role, adminId: string): Promise<UserResponseDto>;
-  changeStatus(id: string, activo: boolean, adminId: string): Promise<UserResponseDto>;
+  changeStatus(
+    id: string,
+    activo: boolean,
+    adminId: string,
+  ): Promise<UserResponseDto>;
 }

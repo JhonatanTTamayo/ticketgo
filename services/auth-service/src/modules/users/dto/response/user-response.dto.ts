@@ -11,7 +11,7 @@ export class UserResponseDto {
   @ApiProperty({ example: 'ana@correo.com' })
   email: string;
 
-  @ApiProperty({ enum: Role })
+  @ApiProperty({ enum: Role, example: Role.CLIENTE })
   rol: Role;
 
   @ApiProperty()

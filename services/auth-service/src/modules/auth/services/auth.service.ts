@@ -8,7 +8,10 @@ import {
 import { Role } from '../../../common/enums/role.enum';
 import type { IPasswordHasher } from '../../../security/interfaces/password-hasher.interface';
 import type { ITokenService } from '../../../security/interfaces/token-service.interface';
-import { PASSWORD_HASHER, TOKEN_SERVICE } from '../../../security/security.tokens';
+import {
+  PASSWORD_HASHER,
+  TOKEN_SERVICE,
+} from '../../../security/security.tokens';
 import { UserResponseDto } from '../../users/dto/response/user-response.dto';
 import type { IUsersRepository } from '../../users/interfaces/users-repository.interface';
 import { toUserResponse } from '../../users/mappers/users.mapper';
@@ -21,7 +24,8 @@ import { IAuthService } from '../interfaces/auth-service.interface';
 @Injectable()
 export class AuthService implements IAuthService {
   constructor(
-    @Inject(USERS_REPOSITORY) private readonly usersRepository: IUsersRepository,
+    @Inject(USERS_REPOSITORY)
+    private readonly usersRepository: IUsersRepository,
     @Inject(PASSWORD_HASHER) private readonly passwordHasher: IPasswordHasher,
     @Inject(TOKEN_SERVICE) private readonly tokenService: ITokenService,
   ) {}
@@ -44,10 +48,12 @@ export class AuthService implements IAuthService {
   async login(dto: LoginDto): Promise<AuthResponseDto> {
     const usuario = await this.usersRepository.findByEmail(dto.email);
     const passwordOk =
-      usuario !== null && (await this.passwordHasher.compare(dto.password, usuario.passwordHash));
+      usuario !== null &&
+      (await this.passwordHasher.compare(dto.password, usuario.passwordHash));
 
     // Mismo mensaje si el email no existe o la contraseña falla: no se revela qué cuentas existen.
-    if (!usuario || !passwordOk) throw new UnauthorizedException('Credenciales inválidas');
+    if (!usuario || !passwordOk)
+      throw new UnauthorizedException('Credenciales inválidas');
     if (!usuario.activo) throw new UnauthorizedException('Usuario inactivo');
 
     const { accessToken, expiresIn } = await this.tokenService.sign({
@@ -55,7 +61,12 @@ export class AuthService implements IAuthService {
       email: usuario.email,
       rol: usuario.rol,
     });
-    return { accessToken, tokenType: 'Bearer', expiresIn, user: toUserResponse(usuario) };
+    return {
+      accessToken,
+      tokenType: 'Bearer',
+      expiresIn,
+      user: toUserResponse(usuario),
+    };
   }
 
   async getProfile(userId: string): Promise<UserResponseDto> {

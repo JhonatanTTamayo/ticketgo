@@ -19,7 +19,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const response = http.getResponse<Response>();
 
     const statusCode =
-      exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+      exception instanceof HttpException
+        ? exception.getStatus()
+        : HttpStatus.INTERNAL_SERVER_ERROR;
 
     // Un error no controlado se registra completo, pero al cliente solo le llega un mensaje genérico.
     if (statusCode >= 500) this.logger.error(exception);
@@ -35,9 +37,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
   }
 
   private extractMessage(exception: unknown): string | string[] {
-    if (!(exception instanceof HttpException)) return 'Error interno del servidor';
+    if (!(exception instanceof HttpException))
+      return 'Error interno del servidor';
     const payload = exception.getResponse();
     if (typeof payload === 'string') return payload;
-    return (payload as { message?: string | string[] }).message ?? exception.message;
+    return (
+      (payload as { message?: string | string[] }).message ?? exception.message
+    );
   }
 }

@@ -10,7 +10,9 @@ export class RegisterDto {
   nombre: string;
 
   @ApiProperty({ example: 'ana@correo.com' })
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
   @IsEmail()
   @MaxLength(150)
   email: string;

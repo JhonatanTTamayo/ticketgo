@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { JwtPayload } from '../common/interfaces/jwt-payload.interface';
-import { ITokenService, SignedToken } from './interfaces/token-service.interface';
+import {
+  ITokenService,
+  SignedToken,
+} from './interfaces/token-service.interface';
 
 @Injectable()
 export class JwtTokenService implements ITokenService {
@@ -20,6 +23,8 @@ export class JwtTokenService implements ITokenService {
   }
 
   verify(token: string): Promise<JwtPayload> {
-    return this.jwtService.verifyAsync<JwtPayload>(token, { algorithms: ['HS256'] });
+    return this.jwtService.verifyAsync<JwtPayload>(token, {
+      algorithms: ['HS256'],
+    });
   }
 }

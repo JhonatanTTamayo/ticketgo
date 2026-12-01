@@ -11,7 +11,11 @@ async function bootstrap() {
   // Mismo prefijo que la ruta del Gateway (D2): así no hay que reescribir rutas.
   app.setGlobalPrefix('api/auth');
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
   );
   app.useGlobalFilters(new AllExceptionsFilter());
 
@@ -21,7 +25,11 @@ async function bootstrap() {
     .setVersion('1.0')
     .addBearerAuth()
     .build();
-  SwaggerModule.setup('api/auth/docs', app, SwaggerModule.createDocument(app, swaggerConfig));
+  SwaggerModule.setup(
+    'api/auth/docs',
+    app,
+    SwaggerModule.createDocument(app, swaggerConfig),
+  );
 
   const config = app.get(ConfigService);
   await app.listen(config.getOrThrow<number>('PORT'));
