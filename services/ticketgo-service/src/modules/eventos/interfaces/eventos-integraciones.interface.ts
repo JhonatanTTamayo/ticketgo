@@ -1,6 +1,23 @@
-import { EntityManager } from 'typeorm';
-import { PrecioEventoOut } from '../dto/response/evento-detalle-out.dto';
-export interface IEventoPrecios { listar(id:string,m?:EntityManager):Promise<PrecioEventoOut[]>; }
-export interface IBoletaAnulacion { anularActivas(id:string,m:EntityManager):Promise<number>; }
-export interface EventoActor { sub:string; rol:'ADMIN'|'ORGANIZADOR'|'CLIENTE'; }
-export interface IEventoAuditoria { publicar(actor:EventoActor, anterior:unknown,nuevo:unknown):void; }
+import type { EntityManager } from 'typeorm';
+import type { CambioBoleteria } from '../../../contratos-ticketgo';
+import type { PrecioEventoOut } from '../dto/response/evento-detalle-out.dto';
+
+export interface IEventoPrecios {
+  listar(eventoId: string, manager?: EntityManager): Promise<PrecioEventoOut[]>;
+}
+
+export interface IBoletaAnulacion {
+  anularPorEvento(
+    manager: EntityManager,
+    eventoId: string,
+  ): Promise<CambioBoleteria[]>;
+}
+
+export interface EventoActor {
+  sub: string;
+  rol: 'ADMIN' | 'ORGANIZADOR' | 'CLIENTE';
+}
+
+export interface IEventoAuditoria {
+  publicar(actor: EventoActor, anterior: unknown, nuevo: unknown): void;
+}
