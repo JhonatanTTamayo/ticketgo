@@ -1,0 +1,26 @@
+meta {
+  name: Filtro por rango de fechas
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/audit/events
+  body: none
+  auth: bearer
+}
+
+params:query {
+  desde: 2020-01-01T00:00:00.000Z
+  hasta: 2100-01-01T00:00:00.000Z
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("el rango válido funciona", function () {
+    expect(res.status).to.equal(200);
+  });
+}

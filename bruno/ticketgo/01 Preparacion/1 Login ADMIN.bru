@@ -1,0 +1,36 @@
+meta {
+  name: 1 Login ADMIN
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{adminEmail}}",
+    "password": "{{adminPassword}}"
+  }
+}
+
+vars:post-response {
+  tokenAdmin: res.body.accessToken
+  adminId: res.body.user.id
+}
+
+tests {
+  test("login correcto", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("el token trae el rol", function () {
+    expect(res.body.user.rol).to.be.a("string");
+  });
+}
+
+docs {
+  El ADMIN lo crea Auth al arrancar con ADMIN_EMAIL y ADMIN_PASSWORD. Pon esa clave en la variable adminPassword del entorno.
+}

@@ -1,0 +1,27 @@
+meta {
+  name: ORGANIZADOR responde 403
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/audit/events
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+tests {
+  test("un organizador no consulta auditoría", function () {
+    expect(res.status).to.equal(403);
+  });
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(403);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+}

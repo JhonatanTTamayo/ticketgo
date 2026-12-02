@@ -1,0 +1,31 @@
+meta {
+  name: 5 ADMIN asigna rol ORGANIZADOR
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/api/auth/users/{{organizadorId}}/role
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+body:json {
+  {
+    "rol": "ORGANIZADOR"
+  }
+}
+
+tests {
+  test("el rol queda asignado (o ya lo tenía)", function () {
+    expect([200, 409]).to.include(res.status);
+  });
+}
+
+docs {
+  Solo un ADMIN puede cambiar roles.
+}

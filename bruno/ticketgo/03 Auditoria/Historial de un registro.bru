@@ -1,0 +1,28 @@
+meta {
+  name: Historial de un registro
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/audit/events/history/Evento/{{eventoId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("historial consultable", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("es una lista paginada", function () {
+    expect(res.body.items).to.be.an("array");
+  });
+}
+
+docs {
+  Cambia entidad (Evento, Compra, Boleta...) y eventoId en el entorno para ver el historial real de un registro, con estado anterior y nuevo.
+}

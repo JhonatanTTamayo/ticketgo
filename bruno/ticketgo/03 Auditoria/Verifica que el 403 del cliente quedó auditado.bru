@@ -1,0 +1,39 @@
+meta {
+  name: Verifica que el 403 del cliente quedó auditado
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/audit/events
+  body: none
+  auth: bearer
+}
+
+params:query {
+  usuarioId: {{clienteId}}
+  servicioOrigen: gateway
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+script:pre-request {
+  await bru.sleep(1500); // el Gateway envía los eventos en segundo plano
+}
+
+tests {
+  test("consulta por usuario", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("aparece el 403 del cliente con su rol", function () {
+    const hit = res.body.items.find((e) => e.codigoRespuesta === 403 && e.rol === "CLIENTE" && e.ruta === "/api/audit/events");
+    expect(hit, "evento del 403").to.exist;
+    expect(hit.metodo).to.equal("GET");
+  });
+}
+
+docs {
+  Prueba de extremo a extremo: Gateway -> Auditoría -> consulta filtrada por usuario.
+}

@@ -1,0 +1,27 @@
+meta {
+  name: Ruta inexistente responde 404
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/no-existe
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("ruta desconocida es 404", function () {
+    expect(res.status).to.equal(404);
+  });
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(404);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+}
