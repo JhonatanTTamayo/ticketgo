@@ -1,3 +1,5 @@
+import { PUBLICADOR_BOLETERIA, publicarCambios } from '../../../contratos-ticketgo';
+import type { PublicadorBoleteria } from '../../../contratos-ticketgo';
 import { Injectable, Inject, Optional, ConflictException, NotFoundException, ForbiddenException, UnauthorizedException, ServiceUnavailableException, BadRequestException, Logger } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { Evento, EstadoEvento } from '../entities/evento.entity';
@@ -15,7 +17,8 @@ export class EventosService implements IEventosService {
  constructor(@Inject(EVENTOS_REPOSITORY) private readonly repo:IEventosRepository,
  @Optional() @Inject(EVENTO_PRECIOS) private readonly precios?:IEventoPrecios,
  @Optional() @Inject(BOLETA_ANULACION) private readonly boletas?:IBoletaAnulacion,
- @Optional() @Inject(EVENTO_AUDITORIA) private readonly auditoria?:IEventoAuditoria){}
+ @Optional() @Inject(EVENTO_AUDITORIA) private readonly auditoria?:IEventoAuditoria,
+ @Optional() @Inject(PUBLICADOR_BOLETERIA) private readonly auditoriaBoletas?:PublicadorBoleteria){}
  private actor(a:EventoActor){if(!a?.sub)throw new UnauthorizedException();if(!['ADMIN','ORGANIZADOR','CLIENTE'].includes(a.rol))throw new ForbiddenException();}
  private escritura(a:EventoActor,e?:Evento){this.actor(a);if(a.rol==='CLIENTE'||(a.rol==='ORGANIZADOR'&&e&&e.organizadorId!==a.sub))throw new ForbiddenException();}
  private futura(v:Date){if(!Number.isFinite(v.getTime())||v<=new Date())throw new ConflictException('La fecha debe ser futura');}
@@ -30,8 +33,28 @@ export class EventosService implements IEventosService {
  async actualizar(id:string,d:ActualizarEventoInDto,a:EventoActor){const [antes,out]=await this.repo.transaccion(async m=>{const e=await this.buscar(id,m);this.escritura(a,e);this.borrador(e);const antes=await this.salida(e,m);const fechaHora=d.fechaHora===undefined?e.fechaHora:new Date(d.fechaHora);this.futura(fechaHora);if(d.escenarioId!==undefined&&d.escenarioId!==e.escenarioId){await this.escenario(d.escenarioId,m);if(!this.precios)throw new ServiceUnavailableException('Integracion de precios pendiente');if((await this.precios.listar(id,m)).length)throw new ConflictException('Retire los precios antes de cambiar escenario');}return [antes,await this.salida(await this.repo.guardar({...e,...d,fechaHora},m),m)] as const;});this.auditar(a,antes,out);return out;}
  async publicar(id:string,a:EventoActor){const [antes,out]=await this.repo.transaccion(async m=>{const e=await this.buscar(id,m);this.escritura(a,e);this.borrador(e);this.futura(e.fechaHora); // D7: requiere fecha futura y al menos un precio.
  if(!this.precios)throw new ServiceUnavailableException('Integracion de precios pendiente');if(!(await this.precios.listar(id,m)).length)throw new ConflictException('Se requiere al menos un precio');const antes=await this.salida(e,m);e.estado=EstadoEvento.PUBLICADO;e.publicadoEn=new Date();return [antes,await this.salida(await this.repo.guardar(e,m),m)] as const;});this.auditar(a,antes,out);return out;}
- async cancelar(id:string,a:EventoActor){const [antes,out]=await this.repo.transaccion(async m=>{const e=await this.buscar(id,m);this.escritura(a,e);if(e.estado===EstadoEvento.CANCELADO)throw new ConflictException('Evento ya cancelado');if(!this.boletas)throw new ServiceUnavailableException('Integracion de boletas pendiente');const antes=await this.salida(e,m); // R6: cambio de estado y anulacion atomicos.
- const boletasAnuladas=await this.boletas.anularActivas(id,m);e.estado=EstadoEvento.CANCELADO;e.canceladoEn=new Date();return [antes,{evento:await this.salida(await this.repo.guardar(e,m),m),boletasAnuladas}] as const;});this.auditar(a,antes,out.evento);return out;}
+ async cancelar(id: string, actor: EventoActor) {
+   const anulacion = this.boletas;
+   if (!anulacion) throw new ServiceUnavailableException('Integracion de boletas pendiente');
+   const { antes, respuesta, cambios } = await this.repo.transaccion(async manager => {
+     // El repositorio bloquea la misma fila del evento que Compras y Validaciones.
+     const evento = await this.buscar(id, manager);
+     this.escritura(actor, evento);
+     if (evento.estado === EstadoEvento.CANCELADO) throw new ConflictException('Evento ya cancelado');
+     const antes = await this.salida(evento, manager);
+     const cambios = await anulacion.anularPorEvento(manager, id);
+     evento.estado = EstadoEvento.CANCELADO;
+     evento.canceladoEn = new Date();
+     const guardado = await this.repo.guardar(evento, manager);
+     const respuesta = { evento: await this.salida(guardado, manager), boletasAnuladas: cambios.length };
+     return { antes, respuesta, cambios };
+   });
+   this.auditar(actor, antes, respuesta.evento);
+   if (this.auditoriaBoletas) {
+     publicarCambios(this.auditoriaBoletas, { id: actor.sub, rol: actor.rol }, cambios);
+   }
+   return respuesta;
+ }
  async obtenerParaVenta(id:string,m:EntityManager){const e=await this.buscar(id,m); // R3: solo eventos publicados y futuros.
  if(e.estado!==EstadoEvento.PUBLICADO)throw new ConflictException('Evento no publicado');this.futura(e.fechaHora);return e;}
  async verificarPropietario(id:string,a:EventoActor){this.escritura(a,await this.buscar(id));}

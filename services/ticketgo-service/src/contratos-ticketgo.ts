@@ -4,10 +4,16 @@ import type { EntityManager } from 'typeorm';
 export type Rol = 'ADMIN' | 'ORGANIZADOR' | 'CLIENTE';
 export type Actor = { id: string; rol: Rol; ip?: string };
 
-export const UsuarioActual = createParamDecorator((_, context: ExecutionContext): Actor =>
-  context.switchToHttp().getRequest().actor,
+export const UsuarioActual = createParamDecorator(
+  (_, context: ExecutionContext): Actor => {
+    const solicitud = context.switchToHttp().getRequest();
+    return {
+      id: solicitud.user.sub,
+      rol: solicitud.user.rol,
+      ip: solicitud.ip,
+    };
+  },
 );
-
 export function exigirRol(actor: Actor, ...roles: Rol[]): void {
   if (!roles.includes(actor.rol)) throw new ForbiddenException('Rol sin permiso');
 }

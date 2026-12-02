@@ -1,18 +1,52 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
+
+import { IntegracionesBoleteriaModule } from './integrations/boleteria/integraciones-boleteria.module';
 import { LocalJwtGuard } from './integrations/local-security/security';
+import { BoletasModule } from './modules/boletas/boletas.module';
+import { ComprasModule } from './modules/compras/compras.module';
 import { EscenariosModule } from './modules/escenarios/escenarios.module';
-import { LocalidadesModule } from './modules/localidades/localidades.module';
 import { EventosModule } from './modules/eventos/eventos.module';
+import { LocalidadesModule } from './modules/localidades/localidades.module';
 import { PreciosModule } from './modules/precios/precios.module';
+import { ValidacionesModule } from './modules/validaciones/validaciones.module';
+
 @Module({
- imports: [ConfigModule.forRoot({isGlobal:true}),
- JwtModule.registerAsync({inject:[ConfigService],useFactory:(c:ConfigService)=>({secret:c.getOrThrow<string>('JWT_SECRET')})}),
- TypeOrmModule.forRootAsync({inject:[ConfigService],useFactory:(c:ConfigService)=>({type:'mysql',host:c.getOrThrow<string>('DB_HOST'),port:Number(c.get('DB_PORT',3306)),username:c.getOrThrow<string>('DB_USER'),password:c.getOrThrow<string>('DB_PASSWORD'),database:c.getOrThrow<string>('DB_NAME'),autoLoadEntities:true,synchronize:c.get('NODE_ENV')==='development' && c.get('DB_SYNC')==='true'})}),
- EscenariosModule, LocalidadesModule, EventosModule, PreciosModule],
- providers:[{provide:APP_GUARD,useClass:LocalJwtGuard}]
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    JwtModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.getOrThrow<string>('JWT_SECRET'),
+      }),
+    }),
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        type: 'mysql',
+        host: config.getOrThrow<string>('DB_HOST'),
+        port: Number(config.get('DB_PORT', 3306)),
+        username: config.getOrThrow<string>('DB_USER'),
+        password: config.getOrThrow<string>('DB_PASSWORD'),
+        database: config.getOrThrow<string>('DB_NAME'),
+        autoLoadEntities: true,
+        synchronize:
+          config.get('NODE_ENV') === 'development' &&
+          config.get('DB_SYNC') === 'true',
+      }),
+    }),
+    IntegracionesBoleteriaModule,
+    EscenariosModule,
+    LocalidadesModule,
+    EventosModule,
+    PreciosModule,
+    BoletasModule,
+    ComprasModule,
+    ValidacionesModule,
+  ],
+  providers: [{ provide: APP_GUARD, useClass: LocalJwtGuard }],
 })
 export class AppModule {}

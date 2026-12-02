@@ -1,13 +1,14 @@
 import { Module } from '@nestjs/common';
-import { AutenticacionBoleteriaGuard } from '../../autenticacion-boleteria.guard';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Validacion } from './entities/validacion.entity';
+import { VALIDACION_SERVICE } from './tokens/validacion.tokens';
 import { ValidacionesController } from './validaciones.controller';
 import { ValidacionesService } from './validaciones.service';
-import { VALIDACION_SERVICE } from './tokens/validacion.tokens';
 
 @Module({
+  imports: [TypeOrmModule.forFeature([Validacion])],
   controllers: [ValidacionesController],
   providers: [
-    AutenticacionBoleteriaGuard,
     { provide: VALIDACION_SERVICE, useClass: ValidacionesService },
   ],
   exports: [VALIDACION_SERVICE],

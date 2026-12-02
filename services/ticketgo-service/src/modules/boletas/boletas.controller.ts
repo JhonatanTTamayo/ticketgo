@@ -1,6 +1,16 @@
-import { Controller, Get, Inject, Param, ParseUUIDPipe, Patch, Query, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Query,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { AutenticacionBoleteriaGuard, RolesBoleteria } from '../../autenticacion-boleteria.guard';
+import { RolesBoleteria } from '../../autenticacion-boleteria.guard';
 import { UsuarioActual } from '../../contratos-ticketgo';
 import type { Actor } from '../../contratos-ticketgo';
 import { BoletaInDto } from './dto/boleta-in.dto';
@@ -11,8 +21,13 @@ import { BOLETA_SERVICE } from './tokens/boleta.tokens';
 
 @ApiTags('Boletas')
 @ApiBearerAuth()
-@UseGuards(AutenticacionBoleteriaGuard)
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }))
+@UsePipes(
+  new ValidationPipe({
+    transform: true,
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  }),
+)
 @Controller()
 export class BoletasController {
   constructor(@Inject(BOLETA_SERVICE) private readonly boletas: BoletaService) {}
@@ -34,7 +49,10 @@ export class BoletasController {
   @RolesBoleteria('ADMIN', 'ORGANIZADOR')
   @Get('eventos/:eventoId/boletas')
   @ApiOkResponse({ type: [BoletaOutDto] })
-  listarEvento(@UsuarioActual() actor: Actor, @Param('eventoId', ParseUUIDPipe) eventoId: string) {
+  listarEvento(
+    @UsuarioActual() actor: Actor,
+    @Param('eventoId', ParseUUIDPipe) eventoId: string,
+  ) {
     return this.boletas.listarPorEvento(actor, eventoId);
   }
 
