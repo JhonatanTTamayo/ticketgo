@@ -1,0 +1,12 @@
+# Variables no sensibles de Auditoría. Las credenciales van en Secrets.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: audit-config
+  namespace: ticketgo
+data:
+  PORT: "3003"
+  DB_HOST: "audit-mysql"
+  DB_PORT: "3306"
+  DB_DATABASE: "audit_db"
+  DB_SYNCHRONIZE: "true"

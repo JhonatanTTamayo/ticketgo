@@ -1,0 +1,74 @@
+# Base de datos MySQL exclusiva de Auditoría: su propio pod, credenciales y volumen.
+# Ningún otro microservicio se conecta aquí; Auditoría es la única que la usa.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: audit-mysql-pvc
+  namespace: ticketgo
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audit-mysql
+  namespace: ticketgo
+spec:
+  replicas: 1 # una base de datos no se escala horizontalmente así
+  strategy:
+    type: Recreate # el volumen es ReadWriteOnce: no puede haber dos pods a la vez
+  selector:
+    matchLabels:
+      app: audit-mysql
+  template:
+    metadata:
+      labels:
+        app: audit-mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.4.6
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: audit-db-secret, key: mysql-root-password }
+            - name: MYSQL_DATABASE
+              valueFrom:
+                configMapKeyRef: { name: audit-config, key: DB_DATABASE }
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef: { name: audit-db-secret, key: mysql-username }
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: audit-db-secret, key: mysql-password }
+          readinessProbe:
+            tcpSocket:
+              port: 3306
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: audit-mysql-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: audit-mysql # el nombre DNS que usa Auditoría como DB_HOST
+  namespace: ticketgo
+spec:
+  type: ClusterIP # solo accesible dentro del clúster
+  selector:
+    app: audit-mysql
+  ports:
+    - port: 3306
+      targetPort: 3306
