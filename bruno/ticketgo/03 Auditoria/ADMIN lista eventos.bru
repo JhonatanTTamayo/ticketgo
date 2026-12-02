@@ -1,0 +1,30 @@
+meta {
+  name: ADMIN lista eventos
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/audit/events
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 1
+  limit: 20
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("ADMIN puede listar", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("respuesta paginada", function () {
+    expect(res.body.items).to.be.an("array");
+    expect(res.body.total).to.be.a("number");
+  });
+}

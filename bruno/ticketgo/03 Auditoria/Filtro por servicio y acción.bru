@@ -1,0 +1,29 @@
+meta {
+  name: Filtro por servicio y acción
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/audit/events
+  body: none
+  auth: bearer
+}
+
+params:query {
+  servicioOrigen: gateway
+  accion: REQUEST
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("filtra correctamente", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("todos vienen del gateway", function () {
+    res.body.items.forEach((e) => expect(e.servicioOrigen).to.equal("gateway"));
+  });
+}

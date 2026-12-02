@@ -1,0 +1,36 @@
+meta {
+  name: 6 Login organizador (con el rol nuevo)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{organizadorEmail}}",
+    "password": "{{testPassword}}"
+  }
+}
+
+vars:post-response {
+  tokenOrganizador: res.body.accessToken
+  organizadorId: res.body.user.id
+}
+
+tests {
+  test("login correcto", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("el token trae el rol", function () {
+    expect(res.body.user.rol).to.be.a("string");
+  });
+}
+
+docs {
+  Se vuelve a iniciar sesión porque el rol viaja dentro del JWT.
+}

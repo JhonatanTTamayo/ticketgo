@@ -1,0 +1,31 @@
+meta {
+  name: Token inválido responde 401
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/eventos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenInvalido}}
+}
+
+script:pre-request {
+  bru.setVar('tokenInvalido', 'esto.no.es-un-jwt');
+}
+
+tests {
+  test("token inválido es 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(401);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+}

@@ -1,0 +1,23 @@
+meta {
+  name: Sin token responde 401
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/audit/events
+  body: none
+  auth: none
+}
+
+tests {
+  test("sin token es 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(401);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+}

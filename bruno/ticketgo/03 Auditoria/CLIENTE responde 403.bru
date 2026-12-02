@@ -1,0 +1,31 @@
+meta {
+  name: CLIENTE responde 403
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/audit/events
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+tests {
+  test("un cliente no consulta auditoría", function () {
+    expect(res.status).to.equal(403);
+  });
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(403);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+}
+
+docs {
+  Esta petición queda auditada por el Gateway con el rol CLIENTE y código 403: la verifica la petición 7.
+}

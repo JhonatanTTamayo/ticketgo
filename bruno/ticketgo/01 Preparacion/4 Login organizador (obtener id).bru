@@ -1,0 +1,32 @@
+meta {
+  name: 4 Login organizador (obtener id)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{organizadorEmail}}",
+    "password": "{{testPassword}}"
+  }
+}
+
+vars:post-response {
+  tokenOrganizador: res.body.accessToken
+  organizadorId: res.body.user.id
+}
+
+tests {
+  test("login correcto", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("el token trae el rol", function () {
+    expect(res.body.user.rol).to.be.a("string");
+  });
+}

@@ -1,0 +1,29 @@
+meta {
+  name: 3 Registrar cliente
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nombre": "Usuario de prueba",
+    "email": "{{clienteEmail}}",
+    "password": "{{testPassword}}"
+  }
+}
+
+tests {
+  test("se registra (o ya existía de una ejecución anterior)", function () {
+    expect([201, 409]).to.include(res.status);
+  });
+}
+
+docs {
+  El registro público siempre crea CLIENTES. Responde 409 si ya se corrió antes; es normal.
+}
