@@ -1,6 +1,7 @@
 package com.ticketgo.gateway.error;
 
 import java.net.ConnectException;
+import java.net.UnknownHostException;
 import java.util.concurrent.TimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,7 +9,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
-import org.springframework.web.server.ErrorWebExceptionHandler;
+import org.springframework.boot.web.reactive.error.ErrorWebExceptionHandler;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
@@ -47,7 +48,7 @@ public class GatewayErrorHandler implements ErrorWebExceptionHandler {
         }
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
             String name = cause.getClass().getSimpleName();
-            if (cause instanceof ConnectException || name.equals("ConnectTimeoutException")) {
+            if (cause instanceof ConnectException || cause instanceof UnknownHostException || name.equals("ConnectTimeoutException")) {
                 return HttpStatus.SERVICE_UNAVAILABLE;
             }
             if (cause instanceof TimeoutException || name.equals("ReadTimeoutException")) {
