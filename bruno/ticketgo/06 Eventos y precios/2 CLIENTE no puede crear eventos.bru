@@ -1,0 +1,29 @@
+meta {
+  name: 2 CLIENTE no puede crear eventos
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/eventos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+body:json {
+  {
+    "nombre": "No permitido",
+    "fechaHora": "{{fechaEvento}}",
+    "escenarioId": "{{escenarioId}}"
+  }
+}
+
+tests {
+  test("responde 403", function () {
+    expect(res.status).to.equal(403);
+  });
+}

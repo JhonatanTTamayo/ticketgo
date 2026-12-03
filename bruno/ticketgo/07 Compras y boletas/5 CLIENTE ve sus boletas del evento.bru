@@ -1,0 +1,25 @@
+meta {
+  name: 5 CLIENTE ve sus boletas del evento
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/boletas/mias
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("tiene las 3 boletas", function () {
+    const lista = Array.isArray(res.body) ? res.body : res.body.data;
+    expect(lista.length).to.be.at.least(3);
+  });
+}

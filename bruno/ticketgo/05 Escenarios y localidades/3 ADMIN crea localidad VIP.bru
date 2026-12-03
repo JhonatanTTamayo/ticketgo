@@ -1,0 +1,32 @@
+meta {
+  name: 3 ADMIN crea localidad VIP
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/escenarios/{{escenarioId}}/localidades
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+body:json {
+  {
+    "nombre": "VIP",
+    "capacidad": 100
+  }
+}
+
+vars:post-response {
+  localidadVipId: res.body.id
+}
+
+tests {
+  test("responde 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

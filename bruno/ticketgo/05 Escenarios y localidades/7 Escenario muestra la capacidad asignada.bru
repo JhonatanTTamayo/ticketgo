@@ -1,0 +1,24 @@
+meta {
+  name: 7 Escenario muestra la capacidad asignada
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/escenarios/{{escenarioId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("suma de localidades", function () {
+    expect(res.body.capacidadAsignada).to.equal(400);
+  });
+}

@@ -1,0 +1,46 @@
+meta {
+  name: 1 ADMIN crea escenario
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/escenarios
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+body:json {
+  {
+    "nombre": "Estadio de prueba {{sufijo}}",
+    "direccion": "Calle 1 # 2-3",
+    "ciudad": "Manizales",
+    "capacidad": 500
+  }
+}
+
+script:pre-request {
+  bru.setVar("sufijo", Date.now());
+}
+
+vars:post-response {
+  escenarioId: res.body.id
+}
+
+tests {
+  test("responde 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("arranca sin capacidad asignada", function () {
+    expect(res.body.capacidadAsignada).to.equal(0);
+    expect(res.body.capacidadDisponible).to.equal(500);
+  });
+}
+
+docs {
+  El nombre lleva un sufijo con la hora para poder correr la colección varias veces (el nombre es único).
+}

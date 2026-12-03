@@ -1,0 +1,27 @@
+meta {
+  name: 4 Código desconocido responde 404
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/validaciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "codigo": "0000000000000000"
+  }
+}
+
+tests {
+  test("responde 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

@@ -1,0 +1,27 @@
+meta {
+  name: 3 Una boleta anulada por la cancelación no se valida
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/validaciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "codigo": "{{codigoBoleta2}}"
+  }
+}
+
+tests {
+  test("responde 409", function () {
+    expect(res.status).to.equal(409);
+  });
+}

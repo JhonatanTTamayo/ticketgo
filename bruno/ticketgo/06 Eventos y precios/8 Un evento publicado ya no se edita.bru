@@ -1,0 +1,27 @@
+meta {
+  name: 8 Un evento publicado ya no se edita
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/api/ticketgo/eventos/{{eventoId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "nombre": "Nuevo nombre"
+  }
+}
+
+tests {
+  test("responde 409", function () {
+    expect(res.status).to.equal(409);
+  });
+}

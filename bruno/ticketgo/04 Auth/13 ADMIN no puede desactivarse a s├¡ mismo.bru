@@ -1,0 +1,37 @@
+meta {
+  name: 13 ADMIN no puede desactivarse a sí mismo
+  type: http
+  seq: 13
+}
+
+patch {
+  url: {{baseUrl}}/api/auth/users/{{adminId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+body:json {
+  {
+    "activo": false
+  }
+}
+
+tests {
+  test("responde 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(res.status);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+}
+
+docs {
+  Evita que el sistema se quede sin administrador.
+}

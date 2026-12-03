@@ -1,0 +1,27 @@
+meta {
+  name: 11 Usuario desactivado no puede entrar
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{tempEmail}}",
+    "password": "{{testPassword}}"
+  }
+}
+
+tests {
+  test("responde 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("explica el motivo", function () {
+    expect(res.body.message).to.equal("Usuario inactivo");
+  });
+}

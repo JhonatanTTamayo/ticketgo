@@ -1,0 +1,33 @@
+meta {
+  name: 2 Una boleta usada no se valida otra vez
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/validaciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "codigo": "{{codigoBoleta1}}"
+  }
+}
+
+tests {
+  test("responde 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(res.status);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+}

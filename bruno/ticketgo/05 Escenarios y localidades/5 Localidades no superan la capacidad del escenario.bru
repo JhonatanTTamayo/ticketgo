@@ -1,0 +1,38 @@
+meta {
+  name: 5 Localidades no superan la capacidad del escenario
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/escenarios/{{escenarioId}}/localidades
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+body:json {
+  {
+    "nombre": "Palco",
+    "capacidad": 200
+  }
+}
+
+tests {
+  test("responde 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(res.status);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+}
+
+docs {
+  VIP (100) + General (300) + Palco (200) = 600, más que los 500 del escenario.
+}

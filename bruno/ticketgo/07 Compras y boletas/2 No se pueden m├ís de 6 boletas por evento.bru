@@ -1,0 +1,43 @@
+meta {
+  name: 2 No se pueden más de 6 boletas por evento
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/compras
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+body:json {
+  {
+    "eventoId": "{{eventoId}}",
+    "items": [
+      {
+        "localidadId": "{{localidadGeneralId}}",
+        "cantidad": 4
+      }
+    ]
+  }
+}
+
+tests {
+  test("responde 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(res.status);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+}
+
+docs {
+  Ya tiene 3; con 4 más serían 7.
+}

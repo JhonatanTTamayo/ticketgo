@@ -1,0 +1,21 @@
+meta {
+  name: 4 CLIENTE ve sus compras
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/compras/mias
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

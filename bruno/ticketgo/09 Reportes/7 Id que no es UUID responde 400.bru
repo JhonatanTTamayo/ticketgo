@@ -1,0 +1,21 @@
+meta {
+  name: 7 Id que no es UUID responde 400
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/reportes/eventos/no-es-un-uuid/ventas
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("responde 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

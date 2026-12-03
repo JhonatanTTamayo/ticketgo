@@ -1,0 +1,27 @@
+meta {
+  name: 3 Ocupación del evento
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/reportes/eventos/{{eventoId}}/ocupacion
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("capacidad de las localidades con precio", function () {
+    expect(res.body.capacidadTotal).to.equal(400);
+  });
+  test("2 de 400 es 0,5 %", function () {
+    expect(res.body.porcentajeOcupacion).to.equal(0.5);
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: 4 Asistencia del evento
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/reportes/eventos/{{eventoId}}/asistencia
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("1 usada de 2 vendidas es 50 %", function () {
+    expect(res.body.boletasUsadas).to.equal(1);
+    expect(res.body.porcentajeAsistencia).to.equal(50);
+  });
+}

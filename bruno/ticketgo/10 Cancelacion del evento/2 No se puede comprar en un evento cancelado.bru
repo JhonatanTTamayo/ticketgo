@@ -1,0 +1,33 @@
+meta {
+  name: 2 No se puede comprar en un evento cancelado
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/compras
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+body:json {
+  {
+    "eventoId": "{{eventoId}}",
+    "items": [
+      {
+        "localidadId": "{{localidadVipId}}",
+        "cantidad": 1
+      }
+    ]
+  }
+}
+
+tests {
+  test("responde 409", function () {
+    expect(res.status).to.equal(409);
+  });
+}

@@ -1,0 +1,36 @@
+meta {
+  name: 5 Definir precios por localidad
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/api/ticketgo/eventos/{{eventoId}}/precios
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "precios": [
+      {
+        "localidadId": "{{localidadVipId}}",
+        "precio": 250000
+      },
+      {
+        "localidadId": "{{localidadGeneralId}}",
+        "precio": 80000
+      }
+    ]
+  }
+}
+
+tests {
+  test("responde 200 o 201", function () {
+    expect([200, 201]).to.include(res.status);
+  });
+}

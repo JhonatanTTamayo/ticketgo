@@ -1,0 +1,32 @@
+meta {
+  name: 4 ADMIN crea localidad General
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/escenarios/{{escenarioId}}/localidades
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+body:json {
+  {
+    "nombre": "General",
+    "capacidad": 300
+  }
+}
+
+vars:post-response {
+  localidadGeneralId: res.body.id
+}
+
+tests {
+  test("responde 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

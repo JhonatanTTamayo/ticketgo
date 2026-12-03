@@ -1,0 +1,24 @@
+meta {
+  name: 6 Listar localidades del escenario
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/escenarios/{{escenarioId}}/localidades
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("tiene las dos localidades", function () {
+    expect(res.body.data.length).to.equal(2);
+  });
+}

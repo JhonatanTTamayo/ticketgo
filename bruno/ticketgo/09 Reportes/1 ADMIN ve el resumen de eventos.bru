@@ -1,0 +1,25 @@
+meta {
+  name: 1 ADMIN ve el resumen de eventos
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/reportes/eventos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("respuesta paginada", function () {
+    expect(res.body.data).to.be.an('array');
+    expect(res.body.total).to.be.a('number');
+  });
+}

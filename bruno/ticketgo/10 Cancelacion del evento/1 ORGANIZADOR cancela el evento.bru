@@ -1,0 +1,31 @@
+meta {
+  name: 1 ORGANIZADOR cancela el evento
+  type: http
+  seq: 1
+}
+
+patch {
+  url: {{baseUrl}}/api/ticketgo/eventos/{{eventoId}}/cancelar
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("queda CANCELADO", function () {
+    expect(res.body.evento.estado).to.equal('CANCELADO');
+  });
+  test("anula las boletas activas", function () {
+    expect(res.body.boletasAnuladas).to.be.at.least(1);
+  });
+}
+
+docs {
+  Al cancelar un evento, todas sus boletas activas quedan anuladas.
+}

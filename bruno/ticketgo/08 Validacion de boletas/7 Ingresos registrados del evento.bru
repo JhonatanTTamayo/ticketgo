@@ -1,0 +1,21 @@
+meta {
+  name: 7 Ingresos registrados del evento
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/eventos/{{eventoId}}/validaciones
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

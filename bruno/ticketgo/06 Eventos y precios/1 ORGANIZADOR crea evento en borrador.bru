@@ -1,0 +1,48 @@
+meta {
+  name: 1 ORGANIZADOR crea evento en borrador
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/eventos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "nombre": "Concierto de prueba {{sufijo}}",
+    "descripcion": "Evento creado desde Bruno",
+    "fechaHora": "{{fechaEvento}}",
+    "escenarioId": "{{escenarioId}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("fechaEvento", new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString());
+}
+
+vars:post-response {
+  eventoId: res.body.id
+}
+
+tests {
+  test("responde 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("arranca en BORRADOR", function () {
+    expect(res.body.estado).to.equal('BORRADOR');
+  });
+  test("queda a nombre del organizador", function () {
+    expect(res.body.organizadorId).to.equal(bru.getVar('organizadorId'));
+  });
+}
+
+docs {
+  La fecha se calcula a 30 días para que siempre sea futura.
+}

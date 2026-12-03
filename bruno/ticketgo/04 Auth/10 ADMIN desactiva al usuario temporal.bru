@@ -1,0 +1,30 @@
+meta {
+  name: 10 ADMIN desactiva al usuario temporal
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/api/auth/users/{{tempUserId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+body:json {
+  {
+    "activo": false
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("queda inactivo", function () {
+    expect(res.body.activo).to.equal(false);
+  });
+}

@@ -1,0 +1,24 @@
+meta {
+  name: 7 ADMIN anula una boleta
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/api/ticketgo/boletas/{{boletaAnularId}}/anular
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("queda ANULADA", function () {
+    expect(res.body.estado).to.equal('ANULADA');
+  });
+}

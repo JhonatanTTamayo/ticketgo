@@ -1,0 +1,21 @@
+meta {
+  name: 5 CLIENTE no puede ver reportes
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/reportes/eventos/{{eventoId}}/ventas
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+tests {
+  test("responde 403", function () {
+    expect(res.status).to.equal(403);
+  });
+}

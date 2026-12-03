@@ -1,0 +1,30 @@
+meta {
+  name: 1 ORGANIZADOR valida una boleta
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/validaciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "codigo": "{{codigoBoleta1}}"
+  }
+}
+
+tests {
+  test("responde 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("registra el ingreso", function () {
+    expect(res.body.validadaEn).to.exist;
+  });
+}

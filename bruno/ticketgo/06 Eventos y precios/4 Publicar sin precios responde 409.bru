@@ -1,0 +1,25 @@
+meta {
+  name: 4 Publicar sin precios responde 409
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/ticketgo/eventos/{{eventoId}}/publicar
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+tests {
+  test("responde 409", function () {
+    expect(res.status).to.equal(409);
+  });
+}
+
+docs {
+  Para publicar se necesita al menos un precio.
+}

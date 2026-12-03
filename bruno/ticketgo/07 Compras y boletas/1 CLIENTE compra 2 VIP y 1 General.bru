@@ -1,0 +1,52 @@
+meta {
+  name: 1 CLIENTE compra 2 VIP y 1 General
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/compras
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+body:json {
+  {
+    "eventoId": "{{eventoId}}",
+    "items": [
+      {
+        "localidadId": "{{localidadVipId}}",
+        "cantidad": 2
+      },
+      {
+        "localidadId": "{{localidadGeneralId}}",
+        "cantidad": 1
+      }
+    ]
+  }
+}
+
+vars:post-response {
+  compraId: res.body.id
+  codigoBoleta1: res.body.boletas[0].codigo
+  codigoBoleta2: res.body.boletas[1].codigo
+  boletaAnularId: res.body.boletas[2].id
+  codigoBoletaAnulada: res.body.boletas[2].codigo
+}
+
+tests {
+  test("responde 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("genera 3 boletas con código único", function () {
+    expect(res.body.boletas.length).to.equal(3);
+    res.body.boletas.forEach(b => expect(b.codigo).to.match(/^[0-9A-F]{16}$/));
+  });
+  test("cobra el total correcto", function () {
+    expect(res.body.totalCentavos).to.equal((2 * 250000 + 80000) * 100);
+  });
+}

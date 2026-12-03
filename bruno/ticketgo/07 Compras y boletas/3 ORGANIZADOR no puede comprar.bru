@@ -1,0 +1,33 @@
+meta {
+  name: 3 ORGANIZADOR no puede comprar
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/compras
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "eventoId": "{{eventoId}}",
+    "items": [
+      {
+        "localidadId": "{{localidadVipId}}",
+        "cantidad": 1
+      }
+    ]
+  }
+}
+
+tests {
+  test("responde 403", function () {
+    expect(res.status).to.equal(403);
+  });
+}

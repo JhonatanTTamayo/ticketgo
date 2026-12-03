@@ -1,0 +1,21 @@
+meta {
+  name: 14 Id que no es UUID responde 400
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/auth/users/no-es-un-uuid
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("responde 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}
