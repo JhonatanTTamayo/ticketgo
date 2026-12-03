@@ -77,7 +77,11 @@ export class AuditEvent {
   ocurridoEn: Date;
 
   // Momento en que Auditoría lo guardó; sirve para detectar eventos reportados con retraso.
-  @CreateDateColumn({ type: 'datetime', precision: 3 })
+  @CreateDateColumn({
+    type: 'datetime',
+    precision: 3,
+    default: () => 'CURRENT_TIMESTAMP(3)',
+  })
   registradoEn: Date;
 
   // Defensa en profundidad: aunque nadie exponga endpoints de edición, el ORM tampoco lo permite.

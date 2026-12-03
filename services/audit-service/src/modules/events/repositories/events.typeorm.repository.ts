@@ -1,8 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Between, FindOptionsWhere, LessThanOrEqual, MoreThanOrEqual, Repository } from 'typeorm';
-import { AuditEvent } from '../entities/audit-event.entity';
 import {
+  Between,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+  Repository,
+} from 'typeorm';
+import type { FindOptionsWhere } from 'typeorm';
+import { AuditEvent } from '../entities/audit-event.entity';
+import type {
   EventsFilter,
   IEventsRepository,
   PageRequest,
@@ -33,10 +39,14 @@ export class EventsTypeOrmRepository implements IEventsRepository {
 
   private buildWhere(filter: EventsFilter): FindOptionsWhere<AuditEvent> {
     const { desde, hasta, ...equalities } = filter;
-    const where: FindOptionsWhere<AuditEvent> = { ...equalities };
+    const where: FindOptionsWhere<AuditEvent> = Object.fromEntries(
+      Object.entries(equalities).filter(([, value]) => value !== undefined),
+    );
+
     if (desde && hasta) where.ocurridoEn = Between(desde, hasta);
     else if (desde) where.ocurridoEn = MoreThanOrEqual(desde);
     else if (hasta) where.ocurridoEn = LessThanOrEqual(hasta);
+
     return where;
   }
 }
