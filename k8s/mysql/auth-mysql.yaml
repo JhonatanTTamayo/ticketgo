@@ -1,0 +1,74 @@
+# Base de datos MySQL exclusiva de Auth: su propio pod, credenciales y volumen.
+# Ningún otro microservicio se conecta aquí.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: auth-mysql-pvc
+  namespace: ticketgo
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-mysql
+  namespace: ticketgo
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # el volumen es ReadWriteOnce: no puede haber dos pods a la vez
+  selector:
+    matchLabels:
+      app: auth-mysql
+  template:
+    metadata:
+      labels:
+        app: auth-mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.4.6
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: auth-db-secret, key: mysql-root-password }
+            - name: MYSQL_DATABASE
+              valueFrom:
+                configMapKeyRef: { name: auth-config, key: DB_DATABASE }
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef: { name: auth-db-secret, key: mysql-username }
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: auth-db-secret, key: mysql-password }
+          readinessProbe:
+            tcpSocket:
+              port: 3306
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: auth-mysql-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-mysql # el DB_HOST de Auth
+  namespace: ticketgo
+spec:
+  type: ClusterIP
+  selector:
+    app: auth-mysql
+  ports:
+    - port: 3306
+      targetPort: 3306
