@@ -1,4 +1,4 @@
-import {
+﻿import {
   ConflictException,
   ForbiddenException,
   NotFoundException,
@@ -8,12 +8,21 @@ import {
 } from '@nestjs/common';
 
 import { EventosService } from './eventos.service';
-import { EstadoEvento } from '../entities/evento.entity';
+import { Evento, EstadoEvento } from '../entities/evento.entity';
+import { Escenario } from '../../escenarios/entities/escenario.entity';
 
 describe('EventosService', () => {
   let service: EventosService;
 
-  const tx = {};
+  const tx = {
+    getRepository: jest.fn(),
+  };
+
+  const db = {
+    transaction: jest.fn(),
+    getRepository: jest.fn(),
+    manager: tx,
+  };
 
   const repo = {
     buscar: jest.fn(),
@@ -65,8 +74,57 @@ describe('EventosService', () => {
   beforeEach(() => {
     jest.resetAllMocks();
 
+    repo.guardar.mockImplementation(async data => ({
+      ...evento,
+      ...data,
+    }));
+
+    tx.getRepository.mockImplementation(entity => {
+      if (entity === Evento) {
+        return {
+          findOne: repo.buscar,
+          create: (data: any) => data,
+          save: repo.guardar,
+
+          createQueryBuilder: () => {
+            const query = {
+              andWhere: jest.fn().mockReturnThis(),
+              orderBy: jest.fn().mockReturnThis(),
+              addOrderBy: jest.fn().mockReturnThis(),
+              skip: jest.fn().mockReturnThis(),
+              take: jest.fn().mockReturnThis(),
+              getManyAndCount: repo.listar,
+            };
+
+            return query;
+          },
+        };
+      }
+
+      if (entity === Escenario) {
+        return {
+          findOne: repo.escenario,
+        };
+      }
+
+      throw new Error('Entidad desconocida');
+    });
+
+    db.getRepository.mockImplementation(
+      entity => tx.getRepository(entity),
+    );
+
+    db.transaction.mockImplementation(
+      async callback => callback(tx),
+    );
+
+    repo.escenario.mockResolvedValue({
+      id: 'escenario-1',
+      nombre: 'Teatro Principal',
+    });
+
     repo.transaccion.mockImplementation(
-      async (callback) => callback(tx),
+      async callback => callback(tx),
     );
 
     repo.buscar.mockResolvedValue({ ...evento });
@@ -74,7 +132,7 @@ describe('EventosService', () => {
     boletas.anularPorEvento.mockResolvedValue([]);
 
     service = new EventosService(
-      repo as any,
+      db as any,
       precios as any,
       boletas as any,
       auditoria as any,
@@ -172,8 +230,7 @@ describe('EventosService', () => {
   });
 
   it('debe rechazar la cancelacion sin integracion de boletas', async () => {
-    service = new EventosService(
-      repo as any,
+    service = new EventosService(db as any,
       precios as any,
     );
 
@@ -237,5 +294,110 @@ describe('EventosService', () => {
         admin as any,
       ),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it('debe crear un evento correctamente', async () => {
+    const resultado = await service.crear(
+      {
+        nombre: 'Concierto',
+        escenarioId: 'escenario-1',
+        fechaHora: '2099-06-20T19:00:00Z',
+      },
+      admin,
+    );
+
+    expect(resultado.nombre).toBe('Concierto');
+    expect(resultado.estado).toBe(EstadoEvento.BORRADOR);
+    expect(repo.guardar).toHaveBeenCalled();
+    expect(auditoria.publicar).toHaveBeenCalled();
+  });
+
+    it('debe listar los eventos correctamente', async () => {
+    repo.listar.mockResolvedValue([[evento], 1]);
+
+    const resultado = await service.listar(
+      {
+        page: 1,
+        limit: 10,
+      },
+      admin,
+    );
+
+    expect(resultado.total).toBe(1);
+    expect(resultado.data).toHaveLength(1);
+    expect(resultado.data[0].nombre).toBe('Concierto');
+  });
+
+  it('debe consultar un evento correctamente', async () => {
+    precios.listar.mockResolvedValue([]);
+
+    const resultado = await service.obtener(
+      'evento-1',
+      admin,
+    );
+
+    expect(resultado.id).toBe('evento-1');
+    expect(resultado.nombre).toBe('Concierto');
+    expect(resultado.precios).toEqual([]);
+  });
+
+  it('debe actualizar un evento correctamente', async () => {
+    const resultado = await service.actualizar(
+      'evento-1',
+      {
+        nombre: 'Nuevo concierto',
+      },
+      admin,
+    );
+
+    expect(resultado.nombre).toBe('Nuevo concierto');
+    expect(repo.guardar).toHaveBeenCalled();
+    expect(auditoria.publicar).toHaveBeenCalled();
+  });
+
+  it('debe publicar un evento con precios', async () => {
+    precios.listar.mockResolvedValue([
+      {
+        localidadId: 'localidad-1',
+        precio: 50000,
+      },
+    ]);
+
+    const resultado = await service.publicar(
+      'evento-1',
+      admin,
+    );
+
+    expect(resultado.estado).toBe(EstadoEvento.PUBLICADO);
+    expect(resultado.publicadoEn).toBeInstanceOf(Date);
+    expect(auditoria.publicar).toHaveBeenCalled();
+  });
+
+  it('debe cancelar un evento y anular sus boletas', async () => {
+    repo.buscar.mockResolvedValue({
+      ...evento,
+      estado: EstadoEvento.PUBLICADO,
+    });
+
+    boletas.anularPorEvento.mockResolvedValue([
+      { id: 'boleta-1' },
+      { id: 'boleta-2' },
+    ]);
+
+    const resultado = await service.cancelar(
+      'evento-1',
+      admin,
+    );
+
+    expect(resultado.evento.estado).toBe(
+      EstadoEvento.CANCELADO,
+    );
+
+    expect(resultado.boletasAnuladas).toBe(2);
+    expect(boletas.anularPorEvento).toHaveBeenCalledWith(
+      tx,
+      'evento-1',
+    );
+    expect(auditoria.publicar).toHaveBeenCalled();
   });
 });
