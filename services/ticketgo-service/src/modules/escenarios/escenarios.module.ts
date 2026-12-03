@@ -1,10 +1,23 @@
-import { Module, forwardRef } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+
 import { Escenario } from './entities/escenario.entity';
+import { Localidad } from '../localidades/entities/localidad.entity';
 import { EscenariosController } from './controllers/escenarios.controller';
 import { EscenariosService } from './services/escenarios.service';
-import { EscenariosTypeormRepository } from './repositories/escenarios.typeorm.repository';
-import { ESCENARIOS_SERVICE, ESCENARIOS_REPOSITORY } from './escenarios.tokens';
-import { LocalidadesModule } from '../localidades/localidades.module';
-@Module({imports:[TypeOrmModule.forFeature([Escenario]),forwardRef(()=>LocalidadesModule)],controllers:[EscenariosController],providers:[{provide:ESCENARIOS_SERVICE,useClass:EscenariosService},{provide:ESCENARIOS_REPOSITORY,useClass:EscenariosTypeormRepository}],exports:[ESCENARIOS_SERVICE,ESCENARIOS_REPOSITORY]})
+import { ESCENARIOS_SERVICE } from './escenarios.tokens';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([Escenario, Localidad]),
+  ],
+  controllers: [EscenariosController],
+  providers: [
+    {
+      provide: ESCENARIOS_SERVICE,
+      useClass: EscenariosService,
+    },
+  ],
+  exports: [ESCENARIOS_SERVICE],
+})
 export class EscenariosModule {}
