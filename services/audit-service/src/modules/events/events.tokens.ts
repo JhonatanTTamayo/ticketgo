@@ -1,2 +1,1 @@
 export const EVENTS_SERVICE = Symbol('EVENTS_SERVICE');
-export const EVENTS_REPOSITORY = Symbol('EVENTS_REPOSITORY');

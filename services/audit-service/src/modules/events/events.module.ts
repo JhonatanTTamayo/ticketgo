@@ -3,8 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { IngestKeyGuard } from '../../common/guards/ingest-key.guard';
 import { EventsController } from './controllers/events.controller';
 import { AuditEvent } from './entities/audit-event.entity';
-import { EVENTS_REPOSITORY, EVENTS_SERVICE } from './events.tokens';
-import { EventsTypeOrmRepository } from './repositories/events.typeorm.repository';
+import { EVENTS_SERVICE } from './events.tokens';
 import { EventsService } from './services/events.service';
 
 @Module({
@@ -12,7 +11,6 @@ import { EventsService } from './services/events.service';
   controllers: [EventsController],
   providers: [
     IngestKeyGuard,
-    { provide: EVENTS_REPOSITORY, useClass: EventsTypeOrmRepository },
     { provide: EVENTS_SERVICE, useClass: EventsService },
   ],
 })
