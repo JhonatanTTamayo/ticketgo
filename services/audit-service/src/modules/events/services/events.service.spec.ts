@@ -1,10 +1,11 @@
 import { BadRequestException } from '@nestjs/common';
+import { MoreThanOrEqual } from 'typeorm';
+import type { Repository } from 'typeorm';
 import {
   AuditAction,
   AuditEvent,
   AuditEventType,
 } from '../entities/audit-event.entity';
-import { IEventsRepository } from '../interfaces/events-repository.interface';
 import { EventsService } from './events.service';
 
 function storedEvent(overrides: Partial<AuditEvent> = {}): AuditEvent {
@@ -31,16 +32,26 @@ function storedEvent(overrides: Partial<AuditEvent> = {}): AuditEvent {
 }
 
 describe('EventsService', () => {
-  let repository: jest.Mocked<IEventsRepository>;
+  let repository: {
+    create: jest.Mock;
+    save: jest.Mock;
+    findAndCount: jest.Mock;
+  };
   let service: EventsService;
 
   beforeEach(() => {
-    repository = { create: jest.fn(), findPage: jest.fn() };
-    service = new EventsService(repository);
+    repository = {
+      create: jest.fn(),
+      save: jest.fn(),
+      findAndCount: jest.fn(),
+    };
+    service = new EventsService(repository as unknown as Repository<AuditEvent>);
   });
 
   it('guarda un cambio con estado anterior y nuevo', async () => {
-    repository.create.mockResolvedValue(storedEvent());
+    repository.create.mockImplementation((data) => storedEvent(data));
+    repository.save.mockResolvedValue(storedEvent());
+
     const result = await service.record({
       tipo: AuditEventType.CHANGE,
       servicioOrigen: 'ticketgo',
@@ -51,10 +62,15 @@ describe('EventsService', () => {
       estadoNuevo: { estado: 'PUBLICADO' },
       ocurridoEn: '2026-12-02T10:00:00.000Z',
     });
+
     expect(repository.create).toHaveBeenCalledWith(
       expect.objectContaining({ usuarioId: null, metodo: null }),
     );
+    expect(repository.save).toHaveBeenCalledWith(
+      expect.objectContaining({ entidadId: 'ev1' }),
+    );
     expect(result.estadoAnterior).toEqual({ estado: 'BORRADOR' });
+    expect(result.estadoNuevo).toEqual({ estado: 'PUBLICADO' });
     expect(result.ocurridoEn).toBe('2026-12-02T10:00:00.000Z');
   });
 
@@ -70,28 +86,37 @@ describe('EventsService', () => {
   });
 
   it('lista los más recientes primero y aplica filtros', async () => {
-    repository.findPage.mockResolvedValue([[storedEvent()], 1]);
+    repository.findAndCount.mockResolvedValue([[storedEvent()], 1]);
+
     const page = await service.list({
       page: 2,
       limit: 10,
       usuarioId: 'u1',
       desde: '2026-12-01T00:00:00Z',
     });
-    expect(repository.findPage).toHaveBeenCalledWith(
-      expect.objectContaining({ usuarioId: 'u1', desde: expect.any(Date) }),
-      { page: 2, limit: 10 },
-      'DESC',
-    );
+
+    expect(repository.findAndCount).toHaveBeenCalledWith({
+      where: {
+        usuarioId: 'u1',
+        ocurridoEn: MoreThanOrEqual(new Date('2026-12-01T00:00:00Z')),
+      },
+      order: { ocurridoEn: 'DESC', registradoEn: 'DESC' },
+      skip: 10,
+      take: 10,
+    });
     expect(page).toMatchObject({ total: 1, page: 2, limit: 10 });
   });
 
-  it('el historial de un registro va de más antiguo a más reciente', async () => {
-    repository.findPage.mockResolvedValue([[], 0]);
+  it('ordena el historial de un registro de más antiguo a más reciente', async () => {
+    repository.findAndCount.mockResolvedValue([[], 0]);
+
     await service.history('Evento', 'ev1', { page: 1, limit: 20 });
-    expect(repository.findPage).toHaveBeenCalledWith(
-      { entidad: 'Evento', entidadId: 'ev1' },
-      { page: 1, limit: 20 },
-      'ASC',
-    );
+
+    expect(repository.findAndCount).toHaveBeenCalledWith({
+      where: { entidad: 'Evento', entidadId: 'ev1' },
+      order: { ocurridoEn: 'ASC', registradoEn: 'ASC' },
+      skip: 0,
+      take: 20,
+    });
   });
 });
