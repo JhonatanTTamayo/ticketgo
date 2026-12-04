@@ -12,6 +12,7 @@ import { EscenariosModule } from './modules/escenarios/escenarios.module';
 import { EventosModule } from './modules/eventos/eventos.module';
 import { LocalidadesModule } from './modules/localidades/localidades.module';
 import { PreciosModule } from './modules/precios/precios.module';
+import { ReportesModule } from './modules/reportes/reportes.module';
 import { ValidacionesModule } from './modules/validaciones/validaciones.module';
 
 @Module({
@@ -46,6 +47,7 @@ import { ValidacionesModule } from './modules/validaciones/validaciones.module';
     BoletasModule,
     ComprasModule,
     ValidacionesModule,
+    ReportesModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: LocalJwtGuard }],
 })
