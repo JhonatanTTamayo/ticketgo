@@ -10,3 +10,5 @@ data:
   DB_PORT: "3306"
   DB_DATABASE: "audit_db"
   DB_SYNCHRONIZE: "true"
+  # MySQL 8.4 sin TLS dentro del cluster (red interna)
+  DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
