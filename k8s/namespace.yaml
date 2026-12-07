@@ -1,4 +1,4 @@
-# Namespace compartido por todos los componentes de TicketGo.
+
 apiVersion: v1
 kind: Namespace
 metadata:

@@ -1,5 +1,4 @@
-# Base de datos MySQL exclusiva de Auditoría: su propio pod, credenciales y volumen.
-# Ningún otro microservicio se conecta aquí; Auditoría es la única que la usa.
+
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -18,9 +17,8 @@ metadata:
   name: audit-mysql
   namespace: ticketgo
 spec:
-  replicas: 1 # una base de datos no se escala horizontalmente así
   strategy:
-    type: Recreate # el volumen es ReadWriteOnce: no puede haber dos pods a la vez
+    type: Recreate
   selector:
     matchLabels:
       app: audit-mysql
@@ -63,12 +61,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: audit-mysql # el nombre DNS que usa Auditoría como DB_HOST
+  name: audit-mysql
   namespace: ticketgo
 spec:
-  type: ClusterIP # solo accesible dentro del clúster
   selector:
     app: audit-mysql
   ports:
     - port: 3306
-      targetPort: 3306

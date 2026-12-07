@@ -1,12 +1,10 @@
-# Microservicio de Auditoría (NestJS). Solo es accesible dentro del clúster (ClusterIP):
-# desde fuera se llega únicamente a través del Gateway.
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: audit-service
   namespace: ticketgo
 spec:
-  replicas: 1
   selector:
     matchLabels:
       app: audit-service
@@ -18,7 +16,7 @@ spec:
       containers:
         - name: audit-service
           image: audit-service:latest
-          imagePullPolicy: Never # la imagen se construye dentro de minikube (ver README)
+          imagePullPolicy: Never
           ports:
             - containerPort: 3003
           envFrom:
@@ -37,7 +35,6 @@ spec:
             - name: AUDIT_INGEST_KEY
               valueFrom:
                 secretKeyRef: { name: shared-secret, key: audit-ingest-key }
-          # No hay endpoint público de salud (todo exige JWT o clave), así que se comprueba el puerto.
           readinessProbe:
             tcpSocket:
               port: 3003
@@ -58,9 +55,7 @@ metadata:
   name: audit-service
   namespace: ticketgo
 spec:
-  type: ClusterIP
   selector:
     app: audit-service
   ports:
     - port: 3003
-      targetPort: 3003

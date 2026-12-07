@@ -1,0 +1,14 @@
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: auth-config
+  namespace: ticketgo
+data:
+  PORT: "3001"
+  DB_HOST: "auth-mysql"
+  DB_PORT: "3306"
+  DB_DATABASE: "auth_db"
+  DB_SYNCHRONIZE: "true"
+  JWT_EXPIRES_IN: "3600"
+  ADMIN_EMAIL: "admin@ticketgo.com"
