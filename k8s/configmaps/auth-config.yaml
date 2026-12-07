@@ -1,4 +1,4 @@
-# Variables no sensibles de Auth. Las contraseñas y el secreto JWT van en Secrets.
+
 apiVersion: v1
 kind: ConfigMap
 metadata:

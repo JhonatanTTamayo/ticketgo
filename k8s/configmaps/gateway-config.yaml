@@ -1,4 +1,4 @@
-# URLs internas a las que el Gateway enruta. Son los nombres de los Services de Kubernetes.
+
 apiVersion: v1
 kind: ConfigMap
 metadata:

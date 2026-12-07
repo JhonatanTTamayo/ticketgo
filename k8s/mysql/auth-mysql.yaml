@@ -1,5 +1,4 @@
-# Base de datos MySQL exclusiva de Auth: su propio pod, credenciales y volumen.
-# Ningún otro microservicio se conecta aquí.
+
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -18,9 +17,8 @@ metadata:
   name: auth-mysql
   namespace: ticketgo
 spec:
-  replicas: 1
   strategy:
-    type: Recreate # el volumen es ReadWriteOnce: no puede haber dos pods a la vez
+    type: Recreate
   selector:
     matchLabels:
       app: auth-mysql
@@ -63,12 +61,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: auth-mysql # el DB_HOST de Auth
+  name: auth-mysql
   namespace: ticketgo
 spec:
-  type: ClusterIP
   selector:
     app: auth-mysql
   ports:
     - port: 3306
-      targetPort: 3306
