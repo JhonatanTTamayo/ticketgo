@@ -2,9 +2,12 @@
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { DataSource, FindManyOptions } from 'typeorm';
+import { Escenario } from '../../escenarios/entities/escenario.entity';
 
 import { PreciosService } from './precios.service';
 import { Evento, EstadoEvento } from '../../eventos/entities/evento.entity';
@@ -35,6 +38,7 @@ describe('PreciosService', () => {
   const conteo = {
     contarVendidasPorLocalidad: jest.fn(),
   };
+  const audit = { publishChange: jest.fn() };
 
   const admin = {
     sub: 'admin-1',
@@ -98,6 +102,7 @@ describe('PreciosService', () => {
     );
     repo.evento.mockResolvedValue({ ...evento });
     repo.listar.mockResolvedValue([]);
+    repo.guardar.mockImplementation(async precio => ({ ...precio, id: precio.id ?? 'precio-1' }));
 
     repo.localidad.mockResolvedValue({
       id: 'localidad-1',
@@ -108,6 +113,7 @@ describe('PreciosService', () => {
     service = new PreciosService(
       db as any,
       conteo as any,
+      audit,
     );
   });
 
@@ -278,6 +284,15 @@ describe('PreciosService', () => {
     expect(resultado).toHaveLength(1);
     expect(resultado[0].precio).toBe(50000);
     expect(repo.guardar).toHaveBeenCalled();
+    expect(audit.publishChange).toHaveBeenCalledWith(expect.objectContaining({
+      accion: 'CREATE',
+      entidad: 'PrecioLocalidad',
+      entidadId: 'precio-1',
+      usuarioId: admin.sub,
+      rol: admin.rol,
+      estadoAnterior: null,
+      estadoNuevo: { id: 'precio-1', eventoId: 'evento-1', localidadId: 'localidad-1', precio: 50000 },
+    }));
   });
 
   it('debe consultar los precios correctamente', async () => {
@@ -317,6 +332,11 @@ describe('PreciosService', () => {
   );
 
   expect(resultado[0].precio).toBe(80000);
+  expect(audit.publishChange).toHaveBeenCalledWith(expect.objectContaining({
+    accion: 'UPDATE',
+    estadoAnterior: expect.objectContaining({ precio: 50000 }),
+    estadoNuevo: expect.objectContaining({ precio: 80000 }),
+  }));
 
   expect(repo.guardar).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -338,7 +358,56 @@ describe('PreciosService', () => {
   expect(repo.eliminar).toHaveBeenCalledWith(
     'precio-1',
   );
+  expect(audit.publishChange).toHaveBeenCalledWith(expect.objectContaining({
+    accion: 'DELETE',
+    entidadId: 'precio-1',
+    estadoAnterior: expect.objectContaining({ precio: 50000 }),
+    estadoNuevo: null,
+  }));
 });
+
+  it('emite la eliminación de un precio omitido en la nueva lista', async () => {
+    repo.listar.mockResolvedValueOnce([
+      precioRegistrado,
+      { ...precioRegistrado, id: 'precio-2', localidadId: 'localidad-2' },
+    ]).mockResolvedValueOnce([precioRegistrado]);
+
+    await service.definir('evento-1', {
+      precios: [{ localidadId: 'localidad-1', precio: 50000 }],
+    }, admin);
+
+    expect(repo.guardar).not.toHaveBeenCalled();
+    expect(audit.publishChange).toHaveBeenCalledTimes(1);
+    expect(audit.publishChange).toHaveBeenCalledWith(expect.objectContaining({
+      accion: 'DELETE', entidadId: 'precio-2', estadoNuevo: null,
+    }));
+  });
+
+  it('no emite auditoría si la transacción no se confirma', async () => {
+    const error = new Error('No se pudo confirmar');
+    repo.listar.mockResolvedValue([precioRegistrado]);
+    db.transaction.mockImplementationOnce(async callback => {
+      await callback(tx);
+      expect(audit.publishChange).not.toHaveBeenCalled();
+      throw error;
+    });
+
+    await expect(service.quitar('evento-1', 'localidad-1', admin)).rejects.toThrow(error);
+    expect(repo.eliminar).toHaveBeenCalled();
+    expect(audit.publishChange).not.toHaveBeenCalled();
+  });
+
+  it('conserva la respuesta exitosa si el publicador falla', async () => {
+    repo.listar.mockResolvedValue([precioRegistrado]);
+    audit.publishChange.mockImplementationOnce(() => { throw new Error('Audit no disponible'); });
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    try {
+      await expect(service.quitar('evento-1', 'localidad-1', admin)).resolves.toBeUndefined();
+      expect(warn).toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
 
   it('debe calcular las boletas disponibles', async () => {
   repo.evento.mockResolvedValue({
@@ -383,5 +452,16 @@ describe('PreciosService', () => {
       },
     }),
   );
+
+  const mysql = new DataSource({
+    type: 'mysql',
+    database: 'ticketgo_test',
+    entities: [Escenario, Localidad, Evento, PrecioLocalidad],
+  });
+  await (mysql as unknown as { buildMetadatas(): Promise<void> }).buildMetadatas();
+  const options: FindManyOptions<PrecioLocalidad> = repo.listar.mock.calls[0][0];
+  const sql = mysql.getRepository(PrecioLocalidad).createQueryBuilder('precio')
+    .setFindOptions(options).getSql();
+  expect(sql).toMatch(/FOR UPDATE$/);
   });
 });
