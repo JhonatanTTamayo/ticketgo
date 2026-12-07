@@ -1,10 +1,10 @@
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: ticketgo-service
   namespace: ticketgo
 spec:
-  replicas: 1
   selector:
     matchLabels:
       app: ticketgo-service
@@ -25,24 +25,16 @@ spec:
           env:
             - name: DB_USER
               valueFrom:
-                secretKeyRef:
-                  name: ticketgo-db-secret
-                  key: mysql-username
+                secretKeyRef: { name: ticketgo-db-secret, key: mysql-username }
             - name: DB_PASSWORD
               valueFrom:
-                secretKeyRef:
-                  name: ticketgo-db-secret
-                  key: mysql-password
+                secretKeyRef: { name: ticketgo-db-secret, key: mysql-password }
             - name: JWT_SECRET
               valueFrom:
-                secretKeyRef:
-                  name: shared-secret
-                  key: jwt-secret
+                secretKeyRef: { name: shared-secret, key: jwt-secret }
             - name: AUDIT_INGEST_KEY
               valueFrom:
-                secretKeyRef:
-                  name: shared-secret
-                  key: audit-ingest-key
+                secretKeyRef: { name: shared-secret, key: audit-ingest-key }
           readinessProbe:
             httpGet:
               path: /health
@@ -62,9 +54,7 @@ metadata:
   name: ticketgo-service
   namespace: ticketgo
 spec:
-  type: ClusterIP
   selector:
     app: ticketgo-service
   ports:
     - port: 3000
-      targetPort: 3000

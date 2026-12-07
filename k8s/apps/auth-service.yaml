@@ -1,12 +1,10 @@
-# Microservicio de Auth (NestJS). Solo es accesible dentro del clúster (ClusterIP):
-# desde fuera se llega a través del Gateway, que enruta /api/auth/** a este Service.
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: auth-service
   namespace: ticketgo
 spec:
-  replicas: 1
   selector:
     matchLabels:
       app: auth-service
@@ -18,7 +16,7 @@ spec:
       containers:
         - name: auth-service
           image: auth-service:latest
-          imagePullPolicy: Never # la imagen se construye dentro de minikube
+          imagePullPolicy: Never
           ports:
             - containerPort: 3001
           envFrom:
@@ -54,12 +52,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: auth-service # el nombre que usa el Gateway: http://auth-service:3001
+  name: auth-service
   namespace: ticketgo
 spec:
-  type: ClusterIP
   selector:
     app: auth-service
   ports:
     - port: 3001
-      targetPort: 3001

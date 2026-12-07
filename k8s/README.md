@@ -1,110 +1,256 @@
-# Despliegue en Kubernetes (minikube)
 
-Estos manifiestos despliegan el **API Gateway**, el **microservicio de Auditoría** y la base de datos de Auditoría en el namespace `ticketgo`. Todo el tráfico externo entra por un único Ingress que apunta al Gateway; los demás servicios son `ClusterIP`.
+# Despliegue de TicketGo en Kubernetes
 
+TicketGo utiliza Kubernetes mediante Minikube para desplegar el API Gateway, los tres microservicios y sus respectivas bases de datos MySQL.
+
+Todos los componentes se encuentran en el namespace `ticketgo`.
+
+## Arquitectura
+
+```text
+Cliente
+   |
+Ingress (NGINX)
+   |
+Gateway (8080)
+   |
+   |-- auth-service (3001) -----> auth-mysql (3306)
+   |-- ticketgo-service (3000) -> ticketgo-mysql (3306)
+   |-- audit-service (3003) ----> audit-mysql (3306)
 ```
-Cliente -> Ingress (nginx) -> Gateway (8080) -> auth-service:3001
-                                             -> ticketgo-service:3000
-                                             -> audit-service:3003 -> audit-mysql:3306
-```
 
-> Auth y TicketGo se despliegan con sus propios manifiestos. Mientras no estén desplegados, el Gateway responde `503` en `/api/auth/**` y `/api/ticketgo/**`; es el comportamiento esperado.
+El Gateway es el único punto de acceso externo. Los demás servicios utilizan ClusterIP.
+
+## Estructura
+
+```text
+k8s/
+├── apps/
+├── configmaps/
+├── ingress/
+├── mysql/
+├── secrets/
+├── namespace.yaml
+└── README.md
+```
 
 ## Requisitos
 
-- Docker Desktop abierto (estado "Engine running")
-- `minikube` y `kubectl` (`winget install Kubernetes.minikube Kubernetes.kubectl`)
+- Docker Desktop en ejecución.
+- Minikube.
+- Kubectl.
+- Bruno para las pruebas de integración.
 
-Los comandos son de PowerShell y se ejecutan desde la raíz del repositorio. Si una terminal no reconoce `minikube` o `kubectl` tras instalarlos, ciérrala y ábrela de nuevo.
+Todos los comandos se ejecutan desde la raíz del repositorio utilizando PowerShell.
 
-## 1. Crear el cluster
+## 1. Iniciar Minikube
 
 ```powershell
 minikube start --driver=docker
 minikube addons enable ingress
+kubectl config current-context
 ```
 
-## 2. Construir las imágenes y cargarlas en minikube
-
-`minikube docker-env` no funciona con el runtime por defecto en Windows, así que se construye con el Docker local y se carga la imagen en el cluster. Los manifiestos usan `imagePullPolicy: Never`.
+## 2. Construir las imágenes
 
 ```powershell
-docker build -t gateway:latest .\gateway
-docker build -t audit-service:latest .\services\audit-service
+docker build -t gateway:latest ./gateway
+docker build -t auth-service:latest ./services/auth-service
+docker build -t audit-service:latest ./services/audit-service
+docker build -t ticketgo-service:latest ./services/ticketgo-service
+```
+
+## 3. Cargar las imágenes en Minikube
+
+```powershell
 minikube image load gateway:latest
+minikube image load auth-service:latest
 minikube image load audit-service:latest
+minikube image load ticketgo-service:latest
+docker pull mysql:8.4
+minikube image load mysql:8.4
 ```
 
-Si se reconstruye una imagen con el mismo tag, se elimina antes la anterior:
+Las imágenes de las aplicaciones se cargan localmente porque utilizan `imagePullPolicy: Never`.
+
+Auth y Auditoría utilizan MySQL 8.4.6. TicketGo utiliza MySQL 8.4.
+
+## 4. Configurar los Secrets
+
+Crear los archivos de configuración a partir de las plantillas:
 
 ```powershell
-minikube image rm docker.io/library/audit-service:latest
-minikube image load audit-service:latest
-kubectl rollout restart deployment/audit-service -n ticketgo
+Copy-Item k8s/secrets/shared-secret.example.yaml k8s/secrets/shared-secret.yaml
+Copy-Item k8s/secrets/auth-db-secret.example.yaml k8s/secrets/auth-db-secret.yaml
+Copy-Item k8s/secrets/auth-admin-secret.example.yaml k8s/secrets/auth-admin-secret.yaml
+Copy-Item k8s/secrets/audit-db-secret.example.yaml k8s/secrets/audit-db-secret.yaml
+Copy-Item k8s/secrets/ticketgo-db-secret.example.yaml k8s/secrets/ticketgo-db-secret.yaml
 ```
 
-## 3. Crear los secretos
+Reemplazar los valores de ejemplo por credenciales reales antes del despliegue.
 
-Los archivos reales están ignorados por git. Se copian desde las plantillas y se reemplazan los `CAMBIAR`:
+| Clave | Requisito |
+|---|---|
+| jwt-secret | Mínimo 32 caracteres |
+| audit-ingest-key | Mínimo 32 caracteres y diferente del JWT |
+| admin-password | Mínimo 8 caracteres |
+| mysql-root-password | Contraseña segura |
+| mysql-password | Contraseña segura |
+
+Para generar una clave aleatoria:
 
 ```powershell
-Copy-Item k8s\secrets\shared-secret.example.yaml k8s\secrets\shared-secret.yaml
-Copy-Item k8s\secrets\audit-db-secret.example.yaml k8s\secrets\audit-db-secret.yaml
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+[Convert]::ToBase64String($bytes)
+$rng.Dispose()
 ```
 
-| Secreto | Clave | Requisito |
-|---|---|---|
-| `shared-secret` | `jwt-secret` | Mínimo 32 caracteres. Debe ser el mismo que usa Auth para firmar. |
-| `shared-secret` | `audit-ingest-key` | Mínimo 32 caracteres, distinta de `jwt-secret`. La usan Gateway y TicketGo para enviar eventos. |
-| `audit-db-secret` | `mysql-root-password`, `mysql-password` | Sin restricción. |
-| `audit-db-secret` | `mysql-username` | `audit_user` |
+Los archivos con credenciales reales no deben subirse al repositorio.
 
-Para generar un valor aleatorio:
+## 5. Desplegar en Kubernetes
+
+Crear el namespace:
 
 ```powershell
--join ((48..57 + 65..90 + 97..122) | Get-Random -Count 40 | ForEach-Object { [char]$_ })
+kubectl apply -f k8s/namespace.yaml
 ```
 
-## 4. Aplicar los manifiestos
+Aplicar los Secrets:
 
 ```powershell
-kubectl apply -f k8s\namespace.yaml
-kubectl apply -f k8s\secrets\shared-secret.yaml
-kubectl apply -f k8s\secrets\audit-db-secret.yaml
-kubectl apply -f k8s\configmaps
-kubectl apply -f k8s\mysql
-kubectl apply -f k8s\apps
-kubectl apply -f k8s\ingress
-kubectl get pods -n ticketgo -w
+kubectl apply -f k8s/secrets/shared-secret.yaml
+kubectl apply -f k8s/secrets/auth-db-secret.yaml
+kubectl apply -f k8s/secrets/auth-admin-secret.yaml
+kubectl apply -f k8s/secrets/audit-db-secret.yaml
+kubectl apply -f k8s/secrets/ticketgo-db-secret.yaml
 ```
 
-Esperar a que `audit-mysql`, `audit-service` y `gateway` estén en `1/1 Running`. Es normal que `audit-service` se reinicie una o dos veces mientras MySQL arranca.
+Aplicar los demás manifiestos:
 
-## 5. Probar
+```powershell
+kubectl apply -f k8s/configmaps
+kubectl apply -f k8s/mysql
+kubectl apply -f k8s/apps
+kubectl apply -f k8s/ingress
+```
 
-Abrir el túnel en una terminal aparte y dejarla abierta:
+## 6. Verificar el despliegue
+
+```powershell
+kubectl get pods -n ticketgo
+kubectl get services -n ticketgo
+kubectl get deployments -n ticketgo
+kubectl get pvc -n ticketgo
+kubectl get ingress -n ticketgo
+```
+
+Los siete pods deben alcanzar el estado `1/1 Running`.
+
+| Componente | Puerto |
+|---|---|
+| Gateway | 8080 |
+| Auth Service | 3001 |
+| TicketGo Service | 3000 |
+| Audit Service | 3003 |
+| Auth MySQL | 3306 |
+| TicketGo MySQL | 3306 |
+| Audit MySQL | 3306 |
+
+## 7. Acceder a la aplicación
+
+Abrir una terminal independiente y ejecutar:
 
 ```powershell
 minikube tunnel
 ```
 
-```powershell
-curl.exe -i http://127.0.0.1/actuator/health          # 200 {"status":"UP"}
-curl.exe -i http://127.0.0.1/api/audit/events         # 401 sin token
+Mantener la terminal abierta durante las pruebas.
+
+La URL base esperada en Windows es:
+
+```text
+http://127.0.0.1
 ```
 
-Para probar Auditoría con un token, se firma un JWT con el `jwt-secret` del cluster. También se puede usar la colección de Bruno en `bruno/ticketgo` (entorno `minikube`).
+## 8. Pruebas
 
-Resultados esperados con token:
+Verificar el estado del Gateway:
 
-| Petición | Resultado |
+```powershell
+curl.exe -i http://127.0.0.1/actuator/health
+```
+
+Verificar la protección de los endpoints:
+
+```powershell
+curl.exe -i http://127.0.0.1/api/audit/events
+curl.exe -i http://127.0.0.1/api/ticketgo/escenarios
+```
+
+Resultados esperados:
+
+| Petición | Estado HTTP |
 |---|---|
-| `GET /api/audit/events` con rol `ADMIN` | `200` con los eventos registrados |
-| `GET /api/audit/events` con rol `CLIENTE` | `403` (lo rechaza Auditoría) |
-| `POST`, `PUT` o `DELETE` a `/api/audit/**` | `403` "La auditoría es de solo lectura" (lo rechaza el Gateway) |
+| Health del Gateway | 200 |
+| Auditoría sin token | 401 |
+| Escenarios sin token | 401 |
+| Consulta de auditoría con ADMIN | 200 |
+| Consulta de auditoría con CLIENTE | 403 |
+| Modificación de auditoría | 403 |
 
-## Problemas conocidos
+Para las pruebas de integración, abrir la colección ubicada en `bruno/ticketgo` y seleccionar el entorno `minikube`.
 
-- **`audit-service` en `CrashLoopBackOff` con `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`:** MySQL 8.4 usa `caching_sha2_password` y `mysql2` no permite pedir la clave pública sin TLS. El ConfigMap `audit-config` activa `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true` (tráfico interno del cluster).
-- **`ErrImageNeverPull`:** la imagen no está cargada en minikube. Repetir el paso 2 y comprobar con `minikube image ls`.
-- **`curl` sin respuesta:** `minikube tunnel` no está en ejecución.
+## 9. Bases de datos
+
+Cada microservicio cuenta con su propia base de datos y almacenamiento persistente.
+
+| Microservicio | Base de datos |
+|---|---|
+| Auth | auth_db |
+| TicketGo | ticketgo_db |
+| Auditoría | audit_db |
+
+Auth y Auditoría utilizan la sincronización de TypeORM.
+
+TicketGo utiliza migraciones que se ejecutan automáticamente al iniciar el servicio.
+
+## 10. Actualizar un microservicio
+
+Ejemplo para TicketGo:
+
+```powershell
+docker build -t ticketgo-service:latest ./services/ticketgo-service
+minikube image rm docker.io/library/ticketgo-service:latest
+minikube image load ticketgo-service:latest
+kubectl rollout restart deployment/ticketgo-service -n ticketgo
+kubectl rollout status deployment/ticketgo-service -n ticketgo
+```
+
+## 11. Consultar logs
+
+```powershell
+kubectl logs deployment/gateway -n ticketgo
+kubectl logs deployment/auth-service -n ticketgo
+kubectl logs deployment/ticketgo-service -n ticketgo
+kubectl logs deployment/audit-service -n ticketgo
+```
+
+## 12. Solución de problemas
+
+| Error | Solución |
+|---|---|
+| ErrImageNeverPull | Construir y cargar la imagen en Minikube |
+| ImagePullBackOff | Revisar la imagen y la conexión a Internet |
+| CrashLoopBackOff | Revisar logs y variables de entorno |
+| CreateContainerConfigError | Verificar los Secrets y ConfigMaps |
+| PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED | Revisar DB_ALLOW_PUBLIC_KEY_RETRIEVAL en audit-config |
+| Error 503 | Verificar que el microservicio esté disponible |
+| Error de conexión externa | Verificar Ingress y minikube tunnel |
+
+## 13. Detener el entorno
+
+```powershell
+minikube stop
+```
