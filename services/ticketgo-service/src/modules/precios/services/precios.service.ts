@@ -8,6 +8,7 @@ import {
   ConflictException,
   ServiceUnavailableException,
   BadRequestException,
+  Logger,
 } from '@nestjs/common';
 
 import { DataSource, EntityManager, In } from 'typeorm';
@@ -31,10 +32,16 @@ import {
 
 import { DefinirPreciosInDto } from '../dto/request/definir-precios-in.dto';
 import { PrecioLocalidadOutDto } from '../dto/response/precio-localidad-out.dto';
+import {
+  AUDIT_PUBLISHER,
+  Cambio,
+  IAuditPublisher,
+} from '../../escenarios/interfaces/operacion.interface';
 
 @Injectable()
 export class PreciosService
   implements IPreciosService, IPrecioLookup, IEventoPrecios {
+  private readonly logger = new Logger(PreciosService.name);
 
   constructor(
     private readonly db: DataSource,
@@ -42,7 +49,43 @@ export class PreciosService
     @Optional()
     @Inject(BOLETA_CONTEO)
     private readonly conteo?: IBoletaConteo,
+
+    @Optional()
+    @Inject(AUDIT_PUBLISHER)
+    private readonly audit?: IAuditPublisher,
   ) {}
+
+  private cambio(
+    actor: EventoActor,
+    precio: PrecioLocalidad,
+    accion: Cambio['accion'],
+    anterior: number | null,
+    nuevo: number | null,
+  ): Cambio {
+    const referencia = { id: precio.id, eventoId: precio.eventoId, localidadId: precio.localidadId };
+    return {
+      tipo: 'CHANGE',
+      servicioOrigen: 'ticketgo',
+      usuarioId: actor.sub,
+      usuarioEmail: actor.email,
+      ip: actor.ip,
+      rol: actor.rol,
+      accion,
+      entidad: 'PrecioLocalidad',
+      entidadId: precio.id,
+      estadoAnterior: anterior === null ? null : { ...referencia, precio: anterior },
+      estadoNuevo: nuevo === null ? null : { ...referencia, precio: nuevo },
+      ocurridoEn: new Date().toISOString(),
+    };
+  }
+
+  private publicar(cambio: Cambio): void {
+    try {
+      this.audit?.publishChange(cambio);
+    } catch {
+      this.logger.warn('No se pudo publicar el cambio de precio en Auditoría');
+    }
+  }
 
   private actor(a: EventoActor) {
     if (!a?.sub) {
@@ -168,7 +211,7 @@ export class PreciosService
     dto: DefinirPreciosInDto,
     actor: EventoActor,
   ) {
-    return this.db.transaction(async m => {
+    const { respuesta, cambios } = await this.db.transaction(async m => {
       const evento = await this.evento(id, m);
 
       this.editar(evento, actor);
@@ -186,6 +229,7 @@ export class PreciosService
 
       const repo = m.getRepository(PrecioLocalidad);
       const actuales = await this.registros(id, m);
+      const cambios: Cambio[] = [];
 
       for (const precio of dto.precios) {
         const localidad = await this.localidad(
@@ -215,12 +259,18 @@ export class PreciosService
           p => p.localidadId === precio.localidadId,
         );
 
-        await repo.save({
+        const anterior = previo ? Number(previo.precio) : null;
+        if (anterior === precio.precio) continue;
+
+        const guardado = await repo.save({
           id: previo?.id,
           eventoId: id,
           localidadId: precio.localidadId,
           precio: precio.precio.toFixed(2),
         });
+        cambios.push(this.cambio(
+          actor, guardado, previo ? 'UPDATE' : 'CREATE', anterior, precio.precio,
+        ));
       }
 
       for (const precio of actuales) {
@@ -230,11 +280,15 @@ export class PreciosService
           )
         ) {
           await repo.delete(precio.id);
+          cambios.push(this.cambio(actor, precio, 'DELETE', Number(precio.precio), null));
         }
       }
 
-      return this.listar(id, m);
+      const respuesta = await this.listar(id, m);
+      return { respuesta, cambios };
     });
+    cambios.forEach(cambio => this.publicar(cambio));
+    return respuesta;
   }
 
   async quitar(
@@ -242,7 +296,7 @@ export class PreciosService
     localidadId: string,
     actor: EventoActor,
   ) {
-    await this.db.transaction(async m => {
+    const cambio = await this.db.transaction(async m => {
       const evento = await this.evento(id, m);
 
       this.editar(evento, actor);
@@ -256,7 +310,9 @@ export class PreciosService
 
       await m.getRepository(PrecioLocalidad)
         .delete(precio.id);
+      return this.cambio(actor, precio, 'DELETE', Number(precio.precio), null);
     });
+    this.publicar(cambio);
   }
 
   async obtenerConBloqueo(

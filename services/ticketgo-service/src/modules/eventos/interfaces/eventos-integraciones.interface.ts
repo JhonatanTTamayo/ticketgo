@@ -16,6 +16,8 @@ export interface IBoletaAnulacion {
 export interface EventoActor {
   sub: string;
   rol: 'ADMIN' | 'ORGANIZADOR' | 'CLIENTE';
+  email?: string;
+  ip?: string;
 }
 
 export interface IEventoAuditoria {
