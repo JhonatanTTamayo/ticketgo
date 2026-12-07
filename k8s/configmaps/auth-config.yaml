@@ -9,6 +9,6 @@ data:
   DB_HOST: "auth-mysql"
   DB_PORT: "3306"
   DB_DATABASE: "auth_db"
-  DB_SYNCHRONIZE: "true"
+  DB_SYNCHRONIZE: "false"
   JWT_EXPIRES_IN: "3600"
   ADMIN_EMAIL: "admin@ticketgo.com"

@@ -9,5 +9,5 @@ data:
   DB_HOST: "audit-mysql"
   DB_PORT: "3306"
   DB_DATABASE: "audit_db"
-  DB_SYNCHRONIZE: "true"
+  DB_SYNCHRONIZE: "false"
   DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
