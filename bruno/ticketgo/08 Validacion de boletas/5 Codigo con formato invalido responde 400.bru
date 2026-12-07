@@ -1,0 +1,60 @@
+meta {
+  name: 5 Código con formato inválido responde 400
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/validaciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "codigo": "abc"
+  }
+}
+
+tests {
+  test("responde 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(400);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+
+  test("identifica el campo codigo como invalido", function () {
+    expect(res.body.message).to.be.an("array").and.not.be.empty;
+
+    const errorCodigo = res.body.message.some(
+      (mensaje) => mensaje.includes("codigo")
+    );
+
+    expect(errorCodigo).to.equal(true);
+  });
+}
+
+docs {
+  Verifica la validacion del formato del codigo
+  de una boleta.
+
+  El codigo debe contener exactamente 16 caracteres
+  hexadecimales en mayusculas.
+
+  El valor abc incumple la longitud y el formato
+  establecidos por el DTO de validacion.
+
+  El sistema debe responder HTTP 400 Bad Request
+  e identificar el campo codigo como invalido.
+
+  No debe generarse ningun registro de ingreso.
+}

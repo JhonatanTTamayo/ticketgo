@@ -1,0 +1,84 @@
+meta {
+  name: 6 La disponibilidad baja
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/eventos/{{eventoId}}/precios
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("devuelve exactamente dos localidades", function () {
+    expect(res.body).to.be.an("array").with.lengthOf(2);
+  });
+
+  test("VIP tiene dos boletas vendidas y 98 disponibles", function () {
+    const vip = res.body.find(
+      (p) => p.localidadId === bru.getVar("localidadVipId")
+    );
+
+    expect(vip).to.exist;
+    expect(vip.precio).to.equal(250000);
+    expect(vip.capacidad).to.equal(100);
+    expect(vip.vendidas).to.equal(2);
+    expect(vip.disponibles).to.equal(98);
+  });
+
+  test("General tiene una boleta vendida y 299 disponibles", function () {
+    const general = res.body.find(
+      (p) => p.localidadId === bru.getVar("localidadGeneralId")
+    );
+
+    expect(general).to.exist;
+    expect(general.precio).to.equal(80000);
+    expect(general.capacidad).to.equal(300);
+    expect(general.vendidas).to.equal(1);
+    expect(general.disponibles).to.equal(299);
+  });
+
+  test("hay tres boletas vendidas y 397 disponibles", function () {
+    const vendidas = res.body.reduce(
+      (total, p) => total + p.vendidas, 0
+    );
+
+    const disponibles = res.body.reduce(
+      (total, p) => total + p.disponibles, 0
+    );
+
+    expect(vendidas).to.equal(3);
+    expect(disponibles).to.equal(397);
+  });
+
+  test("la disponibilidad es consistente con la capacidad", function () {
+    res.body.forEach((p) => {
+      expect(p.vendidas + p.disponibles).to.equal(p.capacidad);
+    });
+  });
+}
+
+docs {
+  Verifica que la compra de tres boletas reduzca
+  correctamente la disponibilidad de cada localidad.
+
+  VIP: 100 - 2 = 98 disponibles.
+  General: 300 - 1 = 299 disponibles.
+
+  Total: 3 vendidas y 397 disponibles.
+
+  Las compras rechazadas no deben afectar
+  la disponibilidad del evento.
+
+  Esta solicitud debe ejecutarse antes de anular
+  la boleta General.
+}

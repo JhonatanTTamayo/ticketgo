@@ -1,3 +1,4 @@
+
 meta {
   name: Filtro por rango de fechas
   type: http
@@ -20,7 +21,29 @@ auth:bearer {
 }
 
 tests {
-  test("el rango válido funciona", function () {
+  test("el rango válido responde 200", function () {
     expect(res.status).to.equal(200);
+  });
+
+  test("devuelve una lista de eventos no vacía", function () {
+    expect(res.body.items).to.be.an("array").and.not.be.empty;
+  });
+
+  test("todos los eventos están dentro del rango solicitado", function () {
+    const desde = Date.parse("2020-01-01T00:00:00.000Z");
+    const hasta = Date.parse("2100-01-01T00:00:00.000Z");
+
+    res.body.items.forEach((e) => {
+      const fecha = Date.parse(e.ocurridoEn);
+
+      expect(Number.isFinite(fecha)).to.equal(true);
+      expect(fecha).to.be.at.least(desde);
+      expect(fecha).to.be.at.most(hasta);
+    });
+  });
+
+  test("el total es coherente con los resultados", function () {
+    expect(res.body.total).to.be.a("number");
+    expect(res.body.total).to.be.at.least(res.body.items.length);
   });
 }

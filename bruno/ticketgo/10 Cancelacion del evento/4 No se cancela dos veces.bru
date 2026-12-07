@@ -1,0 +1,53 @@
+meta {
+  name: 4 No se cancela dos veces
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/ticketgo/eventos/{{eventoId}}/cancelar
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+tests {
+  test("responde 409", function () {
+    expect(res.status).to.equal(409);
+  });
+
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(409);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+
+  test("informa que el evento ya fue cancelado", function () {
+    expect(res.body.message).to.equal(
+      "Evento ya cancelado"
+    );
+  });
+
+  test("no devuelve una segunda cancelacion exitosa", function () {
+    expect(res.body).to.not.have.property("evento");
+    expect(res.body).to.not.have.property("boletasAnuladas");
+  });
+}
+
+docs {
+  Verifica que un evento cancelado no pueda
+  cancelarse nuevamente.
+
+  Se utiliza el mismo evento y el mismo
+  ORGANIZADOR que realizo la primera cancelacion.
+
+  El sistema debe responder HTTP 409 Conflict
+  con el mensaje Evento ya cancelado.
+
+  No debe devolver una segunda cancelacion
+  exitosa ni contabilizar nuevas anulaciones.
+}

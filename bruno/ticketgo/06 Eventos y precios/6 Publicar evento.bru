@@ -1,0 +1,70 @@
+meta {
+  name: 6 Publicar evento
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/api/ticketgo/eventos/{{eventoId}}/publicar
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("publica el evento correcto", function () {
+    expect(res.body.id).to.equal(bru.getVar("eventoId"));
+    expect(res.body.nombre).to.equal(
+      "Concierto de prueba " + bru.getVar("sufijo")
+    );
+  });
+
+  test("queda PUBLICADO", function () {
+    expect(res.body.estado).to.equal("PUBLICADO");
+  });
+
+  test("conserva el organizador original", function () {
+    expect(res.body.organizadorId).to.equal(
+      bru.getVar("organizadorId")
+    );
+  });
+
+  test("conserva el escenario asociado", function () {
+    expect(res.body.escenario.id).to.equal(
+      bru.getVar("escenarioId")
+    );
+  });
+
+  test("registra una fecha de publicacion valida", function () {
+    expect(res.body.publicadoEn).to.be.a("string").and.not.be.empty;
+
+    const publicacion = Date.parse(res.body.publicadoEn);
+    const evento = Date.parse(res.body.fechaHora);
+
+    expect(Number.isFinite(publicacion)).to.equal(true);
+    expect(publicacion).to.be.below(evento);
+  });
+
+  test("el evento no esta cancelado", function () {
+    expect(res.body.canceladoEn).to.equal(null);
+  });
+}
+
+docs {
+  Publica el evento despues de configurar los precios
+  de las localidades VIP y General.
+
+  Verifica la transicion de BORRADOR a PUBLICADO,
+  la fecha de publicacion y la conservacion de los
+  datos originales del evento.
+
+  A partir de este momento los clientes pueden
+  consultar precios y comprar boletas.
+}

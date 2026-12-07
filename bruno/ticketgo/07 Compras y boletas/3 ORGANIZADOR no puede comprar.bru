@@ -1,0 +1,50 @@
+meta {
+  name: 3 ORGANIZADOR no puede comprar
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/compras
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "eventoId": "{{eventoId}}",
+    "items": [
+      {
+        "localidadId": "{{localidadVipId}}",
+        "cantidad": 1
+      }
+    ]
+  }
+}
+
+tests {
+  test("responde 403", function () {
+    expect(res.status).to.equal(403);
+  });
+
+  test("devuelve el formato de error uniforme", function () {
+    expect(res.body.statusCode).to.equal(403);
+    expect(res.body).to.have.property("message");
+    expect(res.body).to.have.property("timestamp");
+    expect(res.body).to.have.property("path");
+  });
+}
+
+docs {
+  Verifica que un usuario con rol ORGANIZADOR
+  no pueda realizar compras de boletas.
+
+  La operacion de compra esta reservada
+  exclusivamente para usuarios con rol CLIENTE.
+
+  El servicio debe rechazar la solicitud con HTTP 403.
+}

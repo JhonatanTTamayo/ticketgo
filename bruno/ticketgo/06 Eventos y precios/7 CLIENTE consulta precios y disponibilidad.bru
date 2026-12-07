@@ -1,0 +1,78 @@
+meta {
+  name: 7 CLIENTE consulta precios y disponibilidad
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/eventos/{{eventoId}}/precios
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("devuelve exactamente dos localidades", function () {
+    expect(res.body).to.be.an("array").with.lengthOf(2);
+  });
+
+  test("VIP conserva su precio y disponibilidad", function () {
+    const vip = res.body.find(
+      (p) => p.localidadId === bru.getVar("localidadVipId")
+    );
+
+    expect(vip).to.exist;
+    expect(vip.localidadNombre).to.equal("VIP");
+    expect(vip.precio).to.equal(250000);
+    expect(vip.capacidad).to.equal(100);
+    expect(vip.vendidas).to.equal(0);
+    expect(vip.disponibles).to.equal(100);
+  });
+
+  test("General conserva su precio y disponibilidad", function () {
+    const general = res.body.find(
+      (p) => p.localidadId === bru.getVar("localidadGeneralId")
+    );
+
+    expect(general).to.exist;
+    expect(general.localidadNombre).to.equal("General");
+    expect(general.precio).to.equal(80000);
+    expect(general.capacidad).to.equal(300);
+    expect(general.vendidas).to.equal(0);
+    expect(general.disponibles).to.equal(300);
+  });
+
+  test("la disponibilidad es consistente", function () {
+    res.body.forEach((p) => {
+      expect(p.disponibles + p.vendidas).to.equal(p.capacidad);
+    });
+  });
+
+  test("hay 400 boletas disponibles en total", function () {
+    const total = res.body.reduce(
+      (suma, precio) => suma + precio.disponibles, 0
+    );
+
+    expect(total).to.equal(400);
+  });
+}
+
+docs {
+  Verifica que un CLIENTE pueda consultar los precios
+  y la disponibilidad de un evento PUBLICADO.
+
+  Comprueba que los precios configurados se mantengan
+  despues de publicar el evento.
+
+  VIP: 250000 COP y 100 cupos disponibles.
+  General: 80000 COP y 300 cupos disponibles.
+
+  Esta solicitud debe ejecutarse antes de realizar compras.
+}

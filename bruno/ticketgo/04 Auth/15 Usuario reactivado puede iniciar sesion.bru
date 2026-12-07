@@ -1,0 +1,52 @@
+
+meta {
+  name: 15 Usuario reactivado puede iniciar sesion
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{tempEmail}}",
+    "password": "{{testPassword}}"
+  }
+}
+
+tests {
+  test("el usuario reactivado puede iniciar sesión", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("recibe un token de acceso", function () {
+    expect(res.body.accessToken).to.be.a("string").and.not.be.empty;
+    expect(res.body.tokenType).to.equal("Bearer");
+    expect(res.body.expiresIn).to.be.a("number").and.to.be.above(0);
+  });
+
+  test("corresponde al usuario temporal", function () {
+    expect(res.body.user.id).to.equal(bru.getVar("tempUserId"));
+    expect(res.body.user.email).to.equal(bru.getVar("tempEmail"));
+  });
+
+  test("conserva su rol y está activo", function () {
+    expect(res.body.user.rol).to.equal("CLIENTE");
+    expect(res.body.user.activo).to.equal(true);
+  });
+
+  test("no devuelve la contraseña ni el hash", function () {
+    expect(res.body.user).to.not.have.property("password");
+    expect(res.body.user).to.not.have.property("passwordHash");
+  });
+}
+
+docs {
+  Comprueba que el usuario temporal puede volver a iniciar
+  sesión después de ser reactivado por el administrador.
+  Completa el flujo de gestión del estado de una cuenta.
+}

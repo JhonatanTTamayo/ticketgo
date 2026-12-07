@@ -1,0 +1,58 @@
+meta {
+  name: 7 Id que no es UUID responde 400
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/reportes/eventos/no-es-un-uuid/ventas
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("responde 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(400);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+
+  test("informa que el identificador UUID es invalido", function () {
+    expect(res.body.message).to.be.a("string");
+
+    expect(
+      res.body.message.toLowerCase()
+    ).to.include("uuid");
+  });
+
+  test("no devuelve informacion del reporte", function () {
+    expect(res.body).to.not.have.property("ingresos");
+    expect(res.body).to.not.have.property("boletasVendidas");
+    expect(res.body).to.not.have.property("porLocalidad");
+  });
+}
+
+docs {
+  Verifica la validacion del identificador
+  del evento recibido en la ruta.
+
+  El valor no-es-un-uuid incumple el formato
+  requerido para identificar un evento.
+
+  Se utiliza el token ADMIN para evitar
+  restricciones de acceso por rol.
+
+  El sistema debe responder HTTP 400 Bad Request
+  e informar que el identificador es invalido.
+
+  No debe devolver informacion de reportes.
+}

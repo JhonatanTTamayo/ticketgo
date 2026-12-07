@@ -1,0 +1,51 @@
+meta {
+  name: 8 Un evento publicado ya no se edita
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/api/ticketgo/eventos/{{eventoId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "nombre": "Nuevo nombre"
+  }
+}
+
+tests {
+  test("responde 409", function () {
+    expect(res.status).to.equal(409);
+  });
+
+  test("devuelve el formato de error uniforme", function () {
+    expect(res.body.statusCode).to.equal(409);
+    expect(res.body).to.have.property("message");
+    expect(res.body).to.have.property("timestamp");
+    expect(res.body).to.have.property("path");
+  });
+
+  test("el error corresponde a la restriccion de estado", function () {
+    expect(res.body.message).to.equal(
+      "Solo se modifica un borrador"
+    );
+  });
+}
+
+docs {
+  Verifica que un ORGANIZADOR no pueda modificar
+  un evento que ya se encuentra PUBLICADO.
+
+  Los eventos solamente pueden editarse mientras
+  se encuentran en estado BORRADOR.
+
+  Esta solicitud debe ejecutarse despues de publicar
+  el evento.
+}

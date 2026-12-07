@@ -1,0 +1,44 @@
+meta {
+  name: 3 Evento con fecha pasada responde 409
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/eventos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "nombre": "Evento en el pasado",
+    "fechaHora": "2020-01-01T20:00:00.000Z",
+    "escenarioId": "{{escenarioId}}"
+  }
+}
+
+tests {
+  test("responde 409", function () {
+    expect(res.status).to.equal(409);
+  });
+
+  test("devuelve el formato de error uniforme", function () {
+    expect(res.body.statusCode).to.equal(409);
+    expect(res.body).to.have.property("message");
+    expect(res.body).to.have.property("timestamp");
+    expect(res.body).to.have.property("path");
+  });
+}
+
+docs {
+  Verifica que un ORGANIZADOR no pueda crear eventos
+  con una fecha anterior a la actual.
+
+  El servicio debe responder 409 debido al incumplimiento
+  de la regla de negocio sobre la fecha del evento.
+}

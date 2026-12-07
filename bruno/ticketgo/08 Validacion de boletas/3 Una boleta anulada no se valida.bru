@@ -1,0 +1,55 @@
+meta {
+  name: 3 Una boleta anulada no se valida
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/validaciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "codigo": "{{codigoBoletaAnulada}}"
+  }
+}
+
+tests {
+  test("responde 409", function () {
+    expect(res.status).to.equal(409);
+  });
+
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(409);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+
+  test("rechaza la validacion de la boleta anulada", function () {
+    expect(res.body.message).to.equal(
+      "La boleta ya no se puede validar"
+    );
+  });
+}
+
+docs {
+  Intenta registrar el ingreso utilizando la boleta
+  General anulada anteriormente por el ADMIN.
+
+  El sistema debe rechazar la solicitud
+  con HTTP 409 Conflict.
+
+  Una boleta en estado ANULADA no puede utilizarse
+  para ingresar al evento ni generar un registro
+  de validacion.
+
+  La cantidad de ingresos registrados debe
+  permanecer en uno.
+}

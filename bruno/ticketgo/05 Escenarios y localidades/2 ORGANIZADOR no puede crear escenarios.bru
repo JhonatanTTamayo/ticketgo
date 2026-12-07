@@ -1,0 +1,44 @@
+meta {
+  name: 2 ORGANIZADOR no puede crear escenarios
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/escenarios
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "nombre": "No permitido {{sufijo}}",
+    "direccion": "x",
+    "ciudad": "x",
+    "capacidad": 10
+  }
+}
+
+tests {
+  test("ORGANIZADOR no puede crear escenarios", function () {
+    expect(res.status).to.equal(403);
+  });
+
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(403);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+}
+
+docs {
+  Solo el ADMIN puede crear escenarios.
+  El ORGANIZADOR tiene un token válido, pero no cuenta
+  con los permisos necesarios para realizar esta operación.
+  Por eso debe responder 403 y no 401.
+}
