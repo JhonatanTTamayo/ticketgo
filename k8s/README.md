@@ -54,19 +54,19 @@ kubectl config current-context
 ## 2. Construir las imágenes
 
 ```powershell
-docker build -t gateway:latest ./gateway
-docker build -t auth-service:latest ./services/auth-service
-docker build -t audit-service:latest ./services/audit-service
-docker build -t ticketgo-service:latest ./services/ticketgo-service
+docker build -t gateway:1.0.0 ./gateway
+docker build -t auth-service:1.0.0 ./services/auth-service
+docker build -t audit-service:1.0.0 ./services/audit-service
+docker build -t ticketgo-service:1.0.0 ./services/ticketgo-service
 ```
 
 ## 3. Cargar las imágenes en Minikube
 
 ```powershell
-minikube image load gateway:latest
-minikube image load auth-service:latest
-minikube image load audit-service:latest
-minikube image load ticketgo-service:latest
+minikube image load gateway:1.0.0
+minikube image load auth-service:1.0.0
+minikube image load audit-service:1.0.0
+minikube image load ticketgo-service:1.0.0
 docker pull mysql:8.4
 minikube image load mysql:8.4
 ```
@@ -221,9 +221,9 @@ TicketGo utiliza migraciones que se ejecutan automáticamente al iniciar el serv
 Ejemplo para TicketGo:
 
 ```powershell
-docker build -t ticketgo-service:latest ./services/ticketgo-service
-minikube image rm docker.io/library/ticketgo-service:latest
-minikube image load ticketgo-service:latest
+docker build -t ticketgo-service:1.0.0 ./services/ticketgo-service
+minikube image rm docker.io/library/ticketgo-service:1.0.0
+minikube image load ticketgo-service:1.0.0
 kubectl rollout restart deployment/ticketgo-service -n ticketgo
 kubectl rollout status deployment/ticketgo-service -n ticketgo
 ```
