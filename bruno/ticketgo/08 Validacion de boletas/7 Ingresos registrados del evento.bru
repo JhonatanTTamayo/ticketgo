@@ -18,4 +18,56 @@ tests {
   test("responde 200", function () {
     expect(res.status).to.equal(200);
   });
+
+  test("existe exactamente un ingreso registrado", function () {
+    expect(res.body).to.be.an("array").with.lengthOf(1);
+  });
+
+  test("recupera la validacion registrada anteriormente", function () {
+    const validacion = res.body.find(
+      (v) => v.id === bru.getVar("validacionId")
+    );
+
+    expect(validacion).to.exist;
+    expect(validacion.boletaId).to.equal(
+      bru.getVar("boletaId1")
+    );
+    expect(validacion.eventoId).to.equal(
+      bru.getVar("eventoId")
+    );
+    expect(Number.isFinite(
+      Date.parse(validacion.validadaEn)
+    )).to.equal(true);
+  });
+
+  test("los intentos rechazados no generaron ingresos", function () {
+    const ids = res.body.map((v) => v.boletaId);
+
+    expect(ids).to.not.include(
+      bru.getVar("boletaId2")
+    );
+
+    expect(ids).to.not.include(
+      bru.getVar("boletaAnularId")
+    );
+
+    expect(ids.filter(
+      (id) => id === bru.getVar("boletaId1")
+    ).length).to.equal(1);
+  });
+}
+
+docs {
+  Consulta los ingresos registrados para el evento.
+
+  Debe existir exactamente una validacion,
+  correspondiente a la primera boleta VIP.
+
+  Verifica que los intentos de validacion duplicada,
+  boleta anulada, codigo desconocido, formato invalido
+  y usuario sin permisos no hayan generado
+  registros adicionales.
+
+  Esta solicitud comprueba la consistencia del
+  proceso completo de validacion de boletas.
 }

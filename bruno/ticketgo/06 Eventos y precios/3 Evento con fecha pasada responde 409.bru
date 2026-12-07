@@ -26,4 +26,19 @@ tests {
   test("responde 409", function () {
     expect(res.status).to.equal(409);
   });
+
+  test("devuelve el formato de error uniforme", function () {
+    expect(res.body.statusCode).to.equal(409);
+    expect(res.body).to.have.property("message");
+    expect(res.body).to.have.property("timestamp");
+    expect(res.body).to.have.property("path");
+  });
+}
+
+docs {
+  Verifica que un ORGANIZADOR no pueda crear eventos
+  con una fecha anterior a la actual.
+
+  El servicio debe responder 409 debido al incumplimiento
+  de la regla de negocio sobre la fecha del evento.
 }

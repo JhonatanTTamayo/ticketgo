@@ -1,3 +1,4 @@
+
 meta {
   name: 9 Registrar usuario temporal
   type: http
@@ -30,11 +31,33 @@ tests {
   test("responde 201", function () {
     expect(res.status).to.equal(201);
   });
-  test("se crea como CLIENTE", function () {
-    expect(res.body.rol).to.equal('CLIENTE');
+
+  test("devuelve el identificador del usuario creado", function () {
+    expect(res.body.id).to.be.a("string").and.not.be.empty;
+  });
+
+  test("los datos coinciden con el registro", function () {
+    expect(res.body.nombre).to.equal("Usuario temporal");
+    expect(res.body.email).to.equal(bru.getVar("tempEmail"));
+  });
+
+  test("se crea como CLIENTE y está activo", function () {
+    expect(res.body.rol).to.equal("CLIENTE");
+    expect(res.body.activo).to.equal(true);
+  });
+
+  test("devuelve una fecha de creación válida", function () {
+    expect(Number.isFinite(Date.parse(res.body.createdAt))).to.equal(true);
+  });
+
+  test("no devuelve la contraseña ni el hash", function () {
+    expect(res.body).to.not.have.property("password");
+    expect(res.body).to.not.have.property("passwordHash");
   });
 }
 
 docs {
-  Se crea un usuario nuevo en cada ejecución para probar la desactivación sin tocar los usuarios de prueba.
+  Se crea un usuario nuevo en cada ejecución para probar
+  la desactivación y reactivación sin modificar los usuarios
+  principales de prueba.
 }

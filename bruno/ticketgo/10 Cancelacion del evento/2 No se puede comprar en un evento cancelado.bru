@@ -30,4 +30,34 @@ tests {
   test("responde 409", function () {
     expect(res.status).to.equal(409);
   });
+
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(409);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+
+  test("no devuelve una compra exitosa", function () {
+    expect(res.body).to.not.have.property("id");
+    expect(res.body).to.not.have.property("boletas");
+    expect(res.body).to.not.have.property("totalCentavos");
+  });
+}
+
+docs {
+  Verifica que un CLIENTE no pueda comprar
+  boletas para un evento cancelado.
+
+  Se utiliza el evento cancelado en la
+  solicitud anterior y una localidad existente.
+
+  El usuario tiene permisos para comprar,
+  pero el estado del evento impide la operacion.
+
+  El sistema debe responder HTTP 409 Conflict
+  sin devolver una compra ni nuevas boletas.
+
+  La cancelacion debe impedir nuevas ventas,
+  incluso cuando existen cupos disponibles.
 }

@@ -18,10 +18,93 @@ tests {
   test("responde 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("capacidad de las localidades con precio", function () {
+
+  test("el reporte corresponde al evento actual", function () {
+    expect(res.body.eventoId).to.equal(
+      bru.getVar("eventoId")
+    );
+
+    expect(res.body.eventoNombre).to.equal(
+      "Concierto de prueba " + bru.getVar("sufijo")
+    );
+  });
+
+  test("la capacidad total es de 400 cupos", function () {
     expect(res.body.capacidadTotal).to.equal(400);
   });
-  test("2 de 400 es 0,5 %", function () {
+
+  test("dos boletas vendidas representan 0.5 por ciento", function () {
+    expect(res.body.boletasVendidas).to.equal(2);
     expect(res.body.porcentajeOcupacion).to.equal(0.5);
   });
+
+  test("devuelve el detalle de las dos localidades", function () {
+    expect(res.body.porLocalidad)
+      .to.be.an("array").with.lengthOf(2);
+  });
+
+  test("VIP tiene una ocupacion del 2 por ciento", function () {
+    const vip = res.body.porLocalidad.find(
+      (l) => l.localidadId === bru.getVar("localidadVipId")
+    );
+
+    expect(vip).to.exist;
+    expect(vip.nombre).to.equal("VIP");
+    expect(vip.capacidad).to.equal(100);
+    expect(vip.boletasVendidas).to.equal(2);
+    expect(vip.porcentajeOcupacion).to.equal(2);
+  });
+
+  test("General tiene una ocupacion del 0 por ciento", function () {
+    const general = res.body.porLocalidad.find(
+      (l) => l.localidadId === bru.getVar("localidadGeneralId")
+    );
+
+    expect(general).to.exist;
+    expect(general.nombre).to.equal("General");
+    expect(general.capacidad).to.equal(300);
+    expect(general.boletasVendidas).to.equal(0);
+    expect(general.porcentajeOcupacion).to.equal(0);
+  });
+
+  test("los totales coinciden con el detalle por localidad", function () {
+    const capacidad = res.body.porLocalidad.reduce(
+      (total, l) => total + l.capacidad, 0
+    );
+
+    const vendidas = res.body.porLocalidad.reduce(
+      (total, l) => total + l.boletasVendidas, 0
+    );
+
+    expect(capacidad).to.equal(res.body.capacidadTotal);
+    expect(vendidas).to.equal(res.body.boletasVendidas);
+
+    const ocupacion = Math.round(
+      (vendidas / capacidad) * 10000
+    ) / 100;
+
+    expect(ocupacion).to.equal(
+      res.body.porcentajeOcupacion
+    );
+  });
+}
+
+docs {
+  Verifica el reporte de ocupacion del evento.
+
+  La capacidad total corresponde a las localidades
+  que tienen precios definidos, no a toda la
+  capacidad del escenario.
+
+  VIP: 2 vendidas de 100 cupos.
+  General: 0 vendidas de 300 cupos.
+
+  Ocupacion VIP: 2 por ciento.
+  Ocupacion General: 0 por ciento.
+  Ocupacion total: 0.5 por ciento.
+
+  Las boletas anuladas no cuentan como vendidas.
+
+  Comprueba que la capacidad, las ventas y los
+  porcentajes sean consistentes.
 }

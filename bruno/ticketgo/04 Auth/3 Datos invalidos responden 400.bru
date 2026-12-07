@@ -1,3 +1,4 @@
+
 meta {
   name: 3 Datos inválidos responden 400
   type: http
@@ -22,7 +23,26 @@ tests {
   test("responde 400", function () {
     expect(res.status).to.equal(400);
   });
-  test("lista los errores de validación", function () {
-    expect(res.body.message).to.be.an('array');
+
+  test("devuelve una lista de errores de validación", function () {
+    expect(res.body.message).to.be.an("array").and.not.be.empty;
+  });
+
+  test("rechaza el nombre inválido", function () {
+    expect(res.body.message.some((m) => m.includes("nombre"))).to.equal(true);
+  });
+
+  test("rechaza el correo inválido", function () {
+    expect(res.body.message.some((m) => m.includes("email"))).to.equal(true);
+  });
+
+  test("rechaza la contraseña inválida", function () {
+    expect(res.body.message.some((m) => m.includes("password"))).to.equal(true);
+  });
+
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(400);
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
   });
 }

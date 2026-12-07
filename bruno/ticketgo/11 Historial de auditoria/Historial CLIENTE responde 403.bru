@@ -1,0 +1,49 @@
+meta {
+  name: Historial CLIENTE responde 403
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/audit/events/history/Evento/{{eventoId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+tests {
+  test("un CLIENTE no puede consultar historiales", function () {
+    expect(res.status).to.equal(403);
+  });
+
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(403);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+
+  test("no se exponen registros de auditoria", function () {
+    expect(res.body).to.not.have.property("items");
+    expect(res.body).to.not.have.property("total");
+    expect(res.body).to.not.have.property("estadoAnterior");
+    expect(res.body).to.not.have.property("estadoNuevo");
+  });
+}
+
+docs {
+  Verifica el control de acceso al historial
+  de auditoria de un evento existente.
+
+  El CLIENTE utiliza un token valido, pero
+  no tiene permisos para consultar historiales.
+
+  Solo el ADMIN puede acceder a esta informacion.
+
+  El sistema debe responder HTTP 403 Forbidden
+  sin exponer registros de auditoria ni los
+  estados anteriores y nuevos del evento.
+}

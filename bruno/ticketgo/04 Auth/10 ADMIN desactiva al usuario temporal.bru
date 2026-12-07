@@ -1,3 +1,4 @@
+
 meta {
   name: 10 ADMIN desactiva al usuario temporal
   type: http
@@ -24,7 +25,29 @@ tests {
   test("responde 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("queda inactivo", function () {
+
+  test("modifica al usuario temporal correcto", function () {
+    expect(res.body.id).to.equal(bru.getVar("tempUserId"));
+    expect(res.body.email).to.equal(bru.getVar("tempEmail"));
+  });
+
+  test("el usuario queda inactivo", function () {
     expect(res.body.activo).to.equal(false);
   });
+
+  test("conserva su rol y nombre", function () {
+    expect(res.body.rol).to.equal("CLIENTE");
+    expect(res.body.nombre).to.equal("Usuario temporal");
+  });
+
+  test("no devuelve la contraseña ni el hash", function () {
+    expect(res.body).to.not.have.property("password");
+    expect(res.body).to.not.have.property("passwordHash");
+  });
+}
+
+docs {
+  El administrador desactiva al usuario temporal creado
+  en la solicitud anterior. Se verifica que únicamente
+  cambie su estado y que conserve su identidad y rol.
 }

@@ -18,7 +18,39 @@ tests {
   test("responde 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("suma de localidades", function () {
+
+  test("devuelve el escenario correcto", function () {
+    expect(res.body.id).to.equal(bru.getVar("escenarioId"));
+    expect(res.body.nombre).to.equal(
+      "Estadio de prueba " + bru.getVar("sufijo")
+    );
+  });
+
+  test("conserva la capacidad total del escenario", function () {
+    expect(res.body.capacidad).to.equal(500);
+  });
+
+  test("la capacidad asignada es correcta", function () {
     expect(res.body.capacidadAsignada).to.equal(400);
   });
+
+  test("la capacidad disponible es correcta", function () {
+    expect(res.body.capacidadDisponible).to.equal(100);
+  });
+
+  test("las capacidades son consistentes", function () {
+    expect(
+      res.body.capacidadAsignada + res.body.capacidadDisponible
+    ).to.equal(res.body.capacidad);
+  });
+}
+
+docs {
+  Verifica que el escenario conserve su capacidad total
+  de 500 personas después de crear las localidades.
+
+  VIP: 100 personas.
+  General: 300 personas.
+  Capacidad asignada: 400 personas.
+  Capacidad disponible: 100 personas.
 }

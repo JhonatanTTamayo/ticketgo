@@ -5,21 +5,107 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/ticketgo/reportes/eventos
+  url: {{baseUrl}}/api/ticketgo/reportes/eventos?page=1&limit=100&desde={{reporteDesde}}&hasta={{reporteHasta}}
   body: none
   auth: bearer
+}
+
+params:query {
+  page: 1
+  limit: 100
+  desde: {{reporteDesde}}
+  hasta: {{reporteHasta}}
 }
 
 auth:bearer {
   token: {{tokenAdmin}}
 }
 
+script:pre-request {
+  const fecha = Date.parse(bru.getVar("fechaEvento"));
+
+  bru.setVar(
+    "reporteDesde",
+    new Date(fecha - 60000).toISOString()
+  );
+
+  bru.setVar(
+    "reporteHasta",
+    new Date(fecha + 60000).toISOString()
+  );
+}
+
 tests {
   test("responde 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("respuesta paginada", function () {
-    expect(res.body.data).to.be.an('array');
-    expect(res.body.total).to.be.a('number');
+
+  test("devuelve una respuesta paginada consistente", function () {
+    expect(res.body.data).to.be.an("array").and.not.be.empty;
+    expect(Number.isInteger(res.body.total)).to.equal(true);
+    expect(res.body.total).to.be.at.least(res.body.data.length);
+    expect(res.body.page).to.equal(1);
+    expect(res.body.limit).to.equal(100);
+    expect(res.body.data.length).to.be.at.most(100);
+
+    expect(res.body.totalPages).to.equal(
+      Math.ceil(res.body.total / res.body.limit)
+    );
   });
+
+  test("respeta el rango de fechas solicitado", function () {
+    const desde = Date.parse(bru.getVar("reporteDesde"));
+    const hasta = Date.parse(bru.getVar("reporteHasta"));
+
+    res.body.data.forEach((e) => {
+      const fecha = Date.parse(e.fechaHora);
+
+      expect(Number.isFinite(fecha)).to.equal(true);
+      expect(fecha).to.be.within(desde, hasta);
+    });
+  });
+
+  test("incluye el evento creado anteriormente", function () {
+    const evento = res.body.data.find(
+      (e) => e.eventoId === bru.getVar("eventoId")
+    );
+
+    expect(evento).to.exist;
+    expect(evento.eventoNombre).to.equal(
+      "Concierto de prueba " + bru.getVar("sufijo")
+    );
+    expect(evento.estado).to.equal("PUBLICADO");
+  });
+
+  test("el resumen contiene las metricas correctas", function () {
+    const evento = res.body.data.find(
+      (e) => e.eventoId === bru.getVar("eventoId")
+    );
+
+    expect(evento).to.exist;
+    expect(evento.boletasVendidas).to.equal(2);
+    expect(evento.ingresos).to.equal(500000);
+    expect(evento.porcentajeOcupacion).to.equal(0.5);
+    expect(evento.porcentajeAsistencia).to.equal(50);
+  });
+}
+
+docs {
+  Verifica que el ADMIN pueda consultar el resumen
+  paginado de eventos.
+
+  Utiliza un rango de fechas alrededor del evento
+  creado durante la ejecucion actual.
+
+  Comprueba la paginacion, el filtro de fechas,
+  la identificacion del evento y sus metricas.
+
+  Resultados esperados:
+  - 2 boletas vendidas.
+  - 500000 pesos colombianos de ingresos.
+  - 0.5 por ciento de ocupacion.
+  - 50 por ciento de asistencia.
+
+  Debe ejecutarse despues de validar las boletas
+  y antes de cancelar el evento.
 }

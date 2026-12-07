@@ -21,4 +21,16 @@ tests {
   test("login sin token funciona", function () {
     expect(res.status).to.equal(200);
   });
+
+  test("el Gateway permite obtener un token de acceso", function () {
+    expect(res.body.accessToken).to.be.a("string").and.not.be.empty;
+  });
+
+  test("la respuesta contiene el usuario autenticado", function () {
+    expect(res.body.user.id).to.be.a("string").and.not.be.empty;
+  });
+
+  test("el usuario autenticado tiene rol CLIENTE", function () {
+    expect(res.body.user.rol).to.equal("CLIENTE");
+  });
 }

@@ -29,4 +29,24 @@ tests {
   test("responde 201", function () {
     expect(res.status).to.equal(201);
   });
+
+  test("devuelve el identificador de la localidad", function () {
+    expect(res.body.id).to.be.a("string").and.not.be.empty;
+  });
+
+  test("el nombre de la localidad es correcto", function () {
+    expect(res.body.nombre).to.equal("VIP");
+  });
+
+  test("la capacidad de la localidad es correcta", function () {
+    expect(res.body.capacidad).to.equal(100);
+  });
+}
+
+docs {
+  Crea la localidad VIP con capacidad para 100 personas
+  dentro del escenario de prueba.
+
+  Guarda su identificador para la configuración de precios,
+  compra de boletas y generación de reportes.
 }

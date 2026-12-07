@@ -24,4 +24,27 @@ tests {
   test("responde 403", function () {
     expect(res.status).to.equal(403);
   });
+
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(403);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+}
+
+docs {
+  Verifica que un usuario con rol CLIENTE
+  no pueda registrar ingresos al evento.
+
+  Se utiliza la segunda boleta VIP, que se
+  encuentra en estado ACTIVA.
+
+  Solo los usuarios ADMIN y ORGANIZADOR
+  autorizado pueden validar boletas.
+
+  El sistema debe responder HTTP 403 Forbidden.
+
+  La segunda boleta VIP debe permanecer ACTIVA
+  y no debe generarse otro registro de ingreso.
 }

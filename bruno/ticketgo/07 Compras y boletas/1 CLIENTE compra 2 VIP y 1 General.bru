@@ -30,23 +30,105 @@ body:json {
   }
 }
 
-vars:post-response {
-  compraId: res.body.id
-  codigoBoleta1: res.body.boletas[0].codigo
-  codigoBoleta2: res.body.boletas[1].codigo
-  boletaAnularId: res.body.boletas[2].id
-  codigoBoletaAnulada: res.body.boletas[2].codigo
+script:post-response {
+  if (res.status === 201 && Array.isArray(res.body.boletas)) {
+    const vip = res.body.boletas.filter(
+      (b) => b.localidadId === bru.getVar("localidadVipId")
+    );
+
+    const general = res.body.boletas.filter(
+      (b) => b.localidadId === bru.getVar("localidadGeneralId")
+    );
+
+    if (vip.length === 2 && general.length === 1) {
+      bru.setVar("compraId", res.body.id);
+      bru.setVar("boletaId1", vip[0].id);
+      bru.setVar("boletaId2", vip[1].id);
+      bru.setVar("codigoBoleta1", vip[0].codigo);
+      bru.setVar("codigoBoleta2", vip[1].codigo);
+      bru.setVar("boletaAnularId", general[0].id);
+      bru.setVar("codigoBoletaAnulada", general[0].codigo);
+    }
+  }
 }
 
 tests {
   test("responde 201", function () {
     expect(res.status).to.equal(201);
   });
-  test("genera 3 boletas con código único", function () {
-    expect(res.body.boletas.length).to.equal(3);
-    res.body.boletas.forEach(b => expect(b.codigo).to.match(/^[0-9A-F]{16}$/));
+
+  test("registra la compra del evento correcto", function () {
+    expect(res.body.id).to.be.a("string").and.not.be.empty;
+    expect(res.body.eventoId).to.equal(bru.getVar("eventoId"));
+    expect(Number.isFinite(Date.parse(res.body.creadaEn))).to.equal(true);
   });
+
+  test("genera exactamente tres boletas", function () {
+    expect(res.body.boletas).to.be.an("array").with.lengthOf(3);
+  });
+
+  test("genera identificadores y codigos unicos", function () {
+    const ids = res.body.boletas.map((b) => b.id);
+    const codigos = res.body.boletas.map((b) => b.codigo);
+
+    expect(new Set(ids).size).to.equal(3);
+    expect(new Set(codigos).size).to.equal(3);
+
+    res.body.boletas.forEach((b) => {
+      expect(b.id).to.be.a("string").and.not.be.empty;
+      expect(b.codigo).to.match(/^[0-9A-F]{16}$/);
+    });
+  });
+
+  test("todas las boletas pertenecen al evento y estan activas", function () {
+    res.body.boletas.forEach((b) => {
+      expect(b.eventoId).to.equal(bru.getVar("eventoId"));
+      expect(b.estado).to.equal("ACTIVA");
+    });
+  });
+
+  test("genera dos boletas VIP con el precio correcto", function () {
+    const vip = res.body.boletas.filter(
+      (b) => b.localidadId === bru.getVar("localidadVipId")
+    );
+
+    expect(vip.length).to.equal(2);
+
+    vip.forEach((b) => {
+      expect(b.centavos).to.equal(25000000);
+    });
+  });
+
+  test("genera una boleta General con el precio correcto", function () {
+    const general = res.body.boletas.filter(
+      (b) => b.localidadId === bru.getVar("localidadGeneralId")
+    );
+
+    expect(general.length).to.equal(1);
+    expect(general[0].centavos).to.equal(8000000);
+  });
+
   test("cobra el total correcto", function () {
-    expect(res.body.totalCentavos).to.equal((2 * 250000 + 80000) * 100);
+    expect(res.body.totalCentavos).to.equal(58000000);
+
+    const total = res.body.boletas.reduce(
+      (suma, b) => suma + b.centavos, 0
+    );
+
+    expect(total).to.equal(res.body.totalCentavos);
   });
+}
+
+docs {
+  Realiza una compra de dos boletas VIP y una General.
+
+  VIP: 2 x 250000 COP.
+  General: 1 x 80000 COP.
+  Total: 580000 COP (58000000 centavos).
+
+  Guarda las dos boletas VIP para las pruebas de validacion
+  y la boleta General para la prueba de anulacion.
+
+  Las variables se asignan segun la localidad de cada boleta,
+  sin depender del orden de respuesta del servicio.
 }

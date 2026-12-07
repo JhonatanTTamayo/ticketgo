@@ -1,0 +1,183 @@
+meta {
+  name: Historial de un registro
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/audit/events/history/Evento/{{eventoId}}?page=1&limit=100
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 1
+  limit: 100
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+script:pre-request {
+  await bru.sleep(3000);
+}
+
+tests {
+  test("ADMIN puede consultar el historial", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("existen exactamente tres cambios del evento", function () {
+    expect(res.body.items).to.be.an("array").with.lengthOf(3);
+    expect(res.body.total).to.equal(3);
+  });
+
+  test("todos los registros pertenecen al evento creado", function () {
+    res.body.items.forEach((e) => {
+      expect(e.id).to.be.a("string").and.not.be.empty;
+      expect(e.entidad).to.equal("Evento");
+      expect(e.entidadId).to.equal(bru.getVar("eventoId"));
+      expect(e.tipo).to.equal("CHANGE");
+      expect(e.servicioOrigen).to.equal("ticketgo");
+
+      expect(e.estadoNuevo.id).to.equal(
+        bru.getVar("eventoId")
+      );
+    });
+  });
+
+  test("los cambios fueron realizados por el ORGANIZADOR", function () {
+    res.body.items.forEach((e) => {
+      expect(e.usuarioId).to.equal(
+        bru.getVar("organizadorId")
+      );
+
+      expect(e.rol).to.equal("ORGANIZADOR");
+    });
+  });
+
+  test("el primer registro corresponde a la creacion", function () {
+    const creacion = res.body.items[0];
+
+    expect(creacion.accion).to.equal("CREATE");
+    expect(creacion.estadoAnterior).to.equal(null);
+    expect(creacion.estadoNuevo.estado).to.equal("BORRADOR");
+
+    expect(creacion.estadoNuevo.nombre).to.equal(
+      "Concierto de prueba " + bru.getVar("sufijo")
+    );
+
+    expect(creacion.estadoNuevo.publicadoEn).to.equal(null);
+    expect(creacion.estadoNuevo.canceladoEn).to.equal(null);
+  });
+
+  test("el segundo registro corresponde a la publicacion", function () {
+    const publicacion = res.body.items[1];
+
+    expect(publicacion.accion).to.equal("UPDATE");
+
+    expect(publicacion.estadoAnterior.estado).to.equal(
+      "BORRADOR"
+    );
+
+    expect(publicacion.estadoNuevo.estado).to.equal(
+      "PUBLICADO"
+    );
+
+    expect(publicacion.estadoAnterior.publicadoEn).to.equal(null);
+
+    expect(
+      Number.isFinite(
+        Date.parse(publicacion.estadoNuevo.publicadoEn)
+      )
+    ).to.equal(true);
+
+    expect(publicacion.estadoNuevo.canceladoEn).to.equal(null);
+  });
+
+  test("el tercer registro corresponde a la cancelacion", function () {
+    const cancelacion = res.body.items[2];
+
+    expect(cancelacion.accion).to.equal("UPDATE");
+
+    expect(cancelacion.estadoAnterior.estado).to.equal(
+      "PUBLICADO"
+    );
+
+    expect(cancelacion.estadoNuevo.estado).to.equal(
+      "CANCELADO"
+    );
+
+    expect(cancelacion.estadoAnterior.canceladoEn).to.equal(null);
+
+    expect(
+      Number.isFinite(
+        Date.parse(cancelacion.estadoNuevo.canceladoEn)
+      )
+    ).to.equal(true);
+  });
+
+  test("los estados forman un historial consistente", function () {
+    const [creacion, publicacion, cancelacion] = res.body.items;
+
+    expect(publicacion.estadoAnterior).to.deep.equal(
+      creacion.estadoNuevo
+    );
+
+    expect(cancelacion.estadoAnterior).to.deep.equal(
+      publicacion.estadoNuevo
+    );
+  });
+
+  test("no existen registros duplicados", function () {
+    const ids = res.body.items.map((e) => e.id);
+
+    expect(new Set(ids).size).to.equal(3);
+  });
+
+  test("el historial esta ordenado cronologicamente", function () {
+    let anterior = -Infinity;
+
+    res.body.items.forEach((e) => {
+      const fecha = Date.parse(e.ocurridoEn);
+
+      expect(Number.isFinite(fecha)).to.equal(true);
+      expect(fecha).to.be.at.least(anterior);
+
+      anterior = fecha;
+    });
+  });
+
+  test("la paginacion es correcta", function () {
+    expect(res.body.page).to.equal(1);
+    expect(res.body.limit).to.equal(100);
+    expect(res.body.total).to.equal(res.body.items.length);
+  });
+}
+
+docs {
+  Verifica la integracion entre TicketGo y Audit.
+
+  Consulta el historial del evento creado durante
+  la ejecucion de la coleccion.
+
+  Deben existir exactamente tres registros:
+  - CREATE: null a BORRADOR.
+  - UPDATE: BORRADOR a PUBLICADO.
+  - UPDATE: PUBLICADO a CANCELADO.
+
+  Comprueba la identidad del evento, el usuario
+  responsable, el servicio de origen, las acciones,
+  los estados anteriores y nuevos, y el orden
+  cronologico de los registros.
+
+  Las operaciones rechazadas no deben generar
+  registros de cambios sobre el evento.
+
+  Se espera 3 segundos para permitir el registro
+  asincrono de los ultimos cambios.
+
+  Esta solicitud debe ejecutarse despues del
+  modulo de cancelacion del evento.
+}

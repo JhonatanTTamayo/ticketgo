@@ -30,14 +30,33 @@ tests {
   test("responde 409", function () {
     expect(res.status).to.equal(409);
   });
-  test("el error usa el formato uniforme", function () {
-    expect(res.body.statusCode).to.equal(res.status);
-    expect(res.body.message).to.exist;
-    expect(res.body.timestamp).to.exist;
-    expect(res.body.path).to.exist;
+
+  test("devuelve el formato de error uniforme", function () {
+    expect(res.body.statusCode).to.equal(409);
+    expect(res.body).to.have.property("message");
+    expect(res.body).to.have.property("timestamp");
+    expect(res.body).to.have.property("path");
+  });
+
+  test("rechaza la compra por superar el limite de boletas", function () {
+    expect(res.body.message).to.equal(
+      "Máximo seis boletas por cliente y evento"
+    );
   });
 }
 
 docs {
-  Ya tiene 3; con 4 más serían 7.
+  Verifica el limite acumulado de seis boletas
+  por cliente y evento.
+
+  El cliente ya compro tres boletas y solicita
+  cuatro adicionales.
+
+  3 + 4 = 7, lo que supera el limite permitido.
+
+  La compra debe rechazarse con HTTP 409,
+  independientemente de la localidad seleccionada.
+
+  Esta solicitud debe ejecutarse despues de
+  la primera compra exitosa.
 }

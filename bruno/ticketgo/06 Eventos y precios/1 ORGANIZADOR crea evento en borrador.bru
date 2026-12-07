@@ -24,7 +24,10 @@ body:json {
 }
 
 script:pre-request {
-  bru.setVar("fechaEvento", new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString());
+  const fecha = new Date(Date.now() + 30 * 24 * 3600 * 1000);
+  fecha.setUTCMilliseconds(0);
+
+  bru.setVar("fechaEvento", fecha.toISOString());
 }
 
 vars:post-response {
@@ -35,14 +38,60 @@ tests {
   test("responde 201", function () {
     expect(res.status).to.equal(201);
   });
-  test("arranca en BORRADOR", function () {
-    expect(res.body.estado).to.equal('BORRADOR');
+
+  test("devuelve el identificador del evento", function () {
+    expect(res.body.id).to.be.a("string").and.not.be.empty;
   });
+
+  test("los datos coinciden con el evento creado", function () {
+    expect(res.body.nombre).to.equal(
+      "Concierto de prueba " + bru.getVar("sufijo")
+    );
+
+    expect(res.body.descripcion).to.equal(
+      "Evento creado desde Bruno"
+    );
+  });
+
+  test("arranca en BORRADOR", function () {
+    expect(res.body.estado).to.equal("BORRADOR");
+    expect(res.body.publicadoEn).to.equal(null);
+    expect(res.body.canceladoEn).to.equal(null);
+  });
+
   test("queda a nombre del organizador", function () {
-    expect(res.body.organizadorId).to.equal(bru.getVar('organizadorId'));
+    expect(res.body.organizadorId).to.equal(
+      bru.getVar("organizadorId")
+    );
+  });
+
+  test("pertenece al escenario creado", function () {
+    expect(res.body.escenario.id).to.equal(
+      bru.getVar("escenarioId")
+    );
+  });
+
+  test("la fecha del evento es futura y coincide con la enviada", function () {
+    const fecha = Date.parse(res.body.fechaHora);
+
+    expect(Number.isFinite(fecha)).to.equal(true);
+    expect(fecha).to.equal(Date.parse(bru.getVar("fechaEvento")));
+    expect(fecha).to.be.above(Date.now());
   });
 }
 
 docs {
-  La fecha se calcula a 30 días para que siempre sea futura.
+  Crea un evento en estado BORRADOR utilizando el escenario
+  creado anteriormente.
+
+  La fecha se calcula a 30 dias para que siempre sea futura.
+  Los milisegundos se establecen en cero para evitar
+  diferencias de precision al almacenar fechas en MySQL.
+
+  Se verifica que el evento pertenezca al organizador
+  y al escenario correspondientes, y que todavia no
+  haya sido publicado ni cancelado.
+
+  El identificador del evento se guarda para configurar
+  precios, publicar, comprar boletas y generar reportes.
 }

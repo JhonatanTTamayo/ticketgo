@@ -5,9 +5,13 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/ticketgo/boletas/mias
+  url: {{baseUrl}}/api/ticketgo/boletas/mias?eventoId={{eventoId}}
   body: none
   auth: bearer
+}
+
+params:query {
+  eventoId: {{eventoId}}
 }
 
 auth:bearer {
@@ -18,8 +22,59 @@ tests {
   test("responde 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("tiene las 3 boletas", function () {
-    const lista = Array.isArray(res.body) ? res.body : res.body.data;
-    expect(lista.length).to.be.at.least(3);
+
+  test("devuelve exactamente tres boletas", function () {
+    expect(res.body).to.be.an("array").with.lengthOf(3);
   });
+
+  test("todas las boletas pertenecen al evento solicitado", function () {
+    res.body.forEach((b) => {
+      expect(b.eventoId).to.equal(bru.getVar("eventoId"));
+      expect(b.estado).to.equal("ACTIVA");
+    });
+  });
+
+  test("devuelve las mismas boletas de la compra", function () {
+    const ids = res.body.map((b) => b.id);
+    const codigos = res.body.map((b) => b.codigo);
+
+    expect(ids).to.have.members([
+      bru.getVar("boletaId1"),
+      bru.getVar("boletaId2"),
+      bru.getVar("boletaAnularId")
+    ]);
+
+    expect(codigos).to.have.members([
+      bru.getVar("codigoBoleta1"),
+      bru.getVar("codigoBoleta2"),
+      bru.getVar("codigoBoletaAnulada")
+    ]);
+  });
+
+  test("contiene dos boletas VIP y una General", function () {
+    const vip = res.body.filter(
+      (b) => b.localidadId === bru.getVar("localidadVipId")
+    );
+
+    const general = res.body.filter(
+      (b) => b.localidadId === bru.getVar("localidadGeneralId")
+    );
+
+    expect(vip.length).to.equal(2);
+    expect(general.length).to.equal(1);
+  });
+}
+
+docs {
+  Consulta las boletas del CLIENTE filtradas por
+  el identificador del evento actual.
+
+  Verifica que existan exactamente tres boletas:
+  dos VIP y una General.
+
+  Comprueba que sus identificadores y codigos
+  coincidan con los generados durante la compra.
+
+  Esta solicitud debe ejecutarse antes de anular
+  o validar las boletas.
 }

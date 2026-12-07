@@ -18,7 +18,43 @@ tests {
   test("responde 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("queda ANULADA", function () {
-    expect(res.body.estado).to.equal('ANULADA');
+
+  test("anula la boleta correcta", function () {
+    expect(res.body.id).to.equal(bru.getVar("boletaAnularId"));
+    expect(res.body.codigo).to.equal(
+      bru.getVar("codigoBoletaAnulada")
+    );
   });
+
+  test("la boleta queda ANULADA", function () {
+    expect(res.body.estado).to.equal("ANULADA");
+  });
+
+  test("conserva el evento y la localidad original", function () {
+    expect(res.body.eventoId).to.equal(bru.getVar("eventoId"));
+    expect(res.body.localidadId).to.equal(
+      bru.getVar("localidadGeneralId")
+    );
+  });
+
+  test("conserva el importe original de la boleta", function () {
+    expect(res.body.centavos).to.equal(8000000);
+  });
+}
+
+docs {
+  Verifica que un ADMIN pueda anular una boleta activa.
+
+  Se anula especificamente la boleta General
+  generada durante la compra inicial.
+
+  Comprueba que su estado cambie a ANULADA
+  sin modificar su identificador, codigo,
+  evento, localidad ni importe original.
+
+  Las dos boletas VIP quedan disponibles para
+  las siguientes pruebas de validacion.
+
+  La boleta anulada no debe contabilizarse
+  como vendida en los reportes posteriores.
 }

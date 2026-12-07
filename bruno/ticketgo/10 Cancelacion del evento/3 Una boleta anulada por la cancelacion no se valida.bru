@@ -24,4 +24,41 @@ tests {
   test("responde 409", function () {
     expect(res.status).to.equal(409);
   });
+
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(409);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+
+  test("informa que la boleta no se puede validar", function () {
+    expect(res.body.message).to.equal(
+      "La boleta ya no se puede validar"
+    );
+  });
+
+  test("no devuelve un registro de validacion exitoso", function () {
+    expect(res.body).to.not.have.property("id");
+    expect(res.body).to.not.have.property("boletaId");
+    expect(res.body).to.not.have.property("validadaEn");
+  });
+}
+
+docs {
+  Verifica que una boleta anulada como consecuencia
+  de la cancelacion del evento no pueda validarse.
+
+  Se utiliza la segunda boleta VIP, que permanecia
+  ACTIVA antes de cancelar el evento.
+
+  Despues de la cancelacion, su estado esperado
+  es ANULADA.
+
+  El ORGANIZADOR tiene permisos para validar,
+  pero el estado del evento y de la boleta
+  impiden realizar la operacion.
+
+  El sistema debe responder HTTP 409 Conflict
+  sin devolver un nuevo registro de validacion.
 }

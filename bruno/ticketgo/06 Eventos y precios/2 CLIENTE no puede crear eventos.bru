@@ -26,4 +26,17 @@ tests {
   test("responde 403", function () {
     expect(res.status).to.equal(403);
   });
+
+  test("devuelve el formato de error uniforme", function () {
+    expect(res.body.statusCode).to.equal(403);
+    expect(res.body).to.have.property("message");
+    expect(res.body).to.have.property("timestamp");
+    expect(res.body).to.have.property("path");
+  });
+}
+
+docs {
+  Verifica que un usuario con rol CLIENTE no tenga
+  permisos para crear eventos, aunque proporcione
+  datos validos y un token de autenticacion.
 }

@@ -24,4 +24,27 @@ tests {
   test("responde 404", function () {
     expect(res.status).to.equal(404);
   });
+
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(404);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+
+  test("informa que el codigo es desconocido", function () {
+    expect(res.body.message).to.equal("Código desconocido");
+  });
+}
+
+docs {
+  Intenta validar una boleta utilizando un codigo
+  hexadecimal de 16 caracteres que no corresponde
+  a una boleta registrada.
+
+  El codigo cumple con el formato requerido,
+  pero se espera que no exista en la base de datos.
+
+  El sistema debe responder HTTP 404 Not Found
+  sin generar un registro de validacion.
 }

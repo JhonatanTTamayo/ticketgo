@@ -18,8 +18,91 @@ tests {
   test("responde 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("1 usada de 2 vendidas es 50 %", function () {
+
+  test("el reporte corresponde al evento actual", function () {
+    expect(res.body.eventoId).to.equal(
+      bru.getVar("eventoId")
+    );
+
+    expect(res.body.eventoNombre).to.equal(
+      "Concierto de prueba " + bru.getVar("sufijo")
+    );
+  });
+
+  test("una boleta usada de dos vendidas representa 50 por ciento", function () {
+    expect(res.body.boletasVendidas).to.equal(2);
     expect(res.body.boletasUsadas).to.equal(1);
     expect(res.body.porcentajeAsistencia).to.equal(50);
   });
+
+  test("devuelve el detalle de las dos localidades", function () {
+    expect(res.body.porLocalidad)
+      .to.be.an("array").with.lengthOf(2);
+  });
+
+  test("VIP registra una asistencia del 50 por ciento", function () {
+    const vip = res.body.porLocalidad.find(
+      (l) => l.localidadId === bru.getVar("localidadVipId")
+    );
+
+    expect(vip).to.exist;
+    expect(vip.nombre).to.equal("VIP");
+    expect(vip.boletasVendidas).to.equal(2);
+    expect(vip.boletasUsadas).to.equal(1);
+    expect(vip.porcentajeAsistencia).to.equal(50);
+  });
+
+  test("General no registra asistencia", function () {
+    const general = res.body.porLocalidad.find(
+      (l) => l.localidadId === bru.getVar("localidadGeneralId")
+    );
+
+    expect(general).to.exist;
+    expect(general.nombre).to.equal("General");
+    expect(general.boletasVendidas).to.equal(0);
+    expect(general.boletasUsadas).to.equal(0);
+    expect(general.porcentajeAsistencia).to.equal(0);
+  });
+
+  test("los totales coinciden con el detalle por localidad", function () {
+    const vendidas = res.body.porLocalidad.reduce(
+      (total, l) => total + l.boletasVendidas, 0
+    );
+
+    const usadas = res.body.porLocalidad.reduce(
+      (total, l) => total + l.boletasUsadas, 0
+    );
+
+    expect(vendidas).to.equal(res.body.boletasVendidas);
+    expect(usadas).to.equal(res.body.boletasUsadas);
+
+    const asistencia = vendidas === 0
+      ? 0
+      : Math.round((usadas / vendidas) * 10000) / 100;
+
+    expect(asistencia).to.equal(
+      res.body.porcentajeAsistencia
+    );
+  });
+}
+
+docs {
+  Verifica el reporte de asistencia del evento.
+
+  De las dos boletas VIP vendidas, solamente
+  una fue validada correctamente.
+
+  La segunda boleta VIP permanece ACTIVA.
+  La boleta General permanece ANULADA.
+
+  Resultados esperados:
+  - VIP: 2 vendidas, 1 usada y 50 por ciento.
+  - General: 0 vendidas, 0 usadas y 0 por ciento.
+  - Total: 2 vendidas, 1 usada y 50 por ciento.
+
+  Los intentos de validacion rechazados no deben
+  incrementar la asistencia.
+
+  Comprueba que los totales y porcentajes
+  coincidan con el detalle por localidad.
 }
