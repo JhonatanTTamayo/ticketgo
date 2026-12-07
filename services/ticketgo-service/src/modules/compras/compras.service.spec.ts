@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { ConflictException } from '@nestjs/common';
-import type { DataSource, EntityManager } from 'typeorm';
+import { Not, type DataSource, type EntityManager } from 'typeorm';
+import { EstadoBoleta } from '../boletas/entities/boleta.entity';
 import type { EventosBoleteria, PublicadorBoleteria } from '../../contratos-ticketgo';
 import type { BoletaService } from '../boletas/interfaces/boleta-service.interface';
 import { ComprasService } from './compras.service';
@@ -21,8 +22,9 @@ function servicio({
   let bloqueo = false;
 
   const manager = {
-    countBy: async (_: unknown, filtro: { clienteId?: string }) => {
+    countBy: async (_: unknown, filtro: { clienteId?: string; estado?: unknown }) => {
       expect(bloqueo).toBe(true);
+      expect(filtro.estado).toEqual(Not(EstadoBoleta.ANULADA));
       return filtro.clienteId ? compradas : vendidas;
     },
     save: async (_: unknown, fila: object) => {
@@ -87,4 +89,10 @@ test('crea dos boletas y usa el precio de la oferta', async () => {
 
   expect(respuesta.boletas).toHaveLength(2);
   expect(respuesta.totalCentavos).toBe(18000);
+});
+
+test('permite completar seis boletas vigentes', async () => {
+  const { compras } = servicio({ compradas: 4 });
+
+  await expect(compras.comprar(actor, dto)).resolves.toMatchObject({ totalCentavos: 18000 });
 });
