@@ -37,13 +37,13 @@ Seleccionar uno de los siguientes entornos:
 Para el entorno minikube, habilitar Ingress:
 
 ```bash
-minikube addons enable ingress
+minikube -p ticketgo addons enable ingress
 ```
 
 Mantener el túnel activo en una terminal independiente:
 
 ```bash
-minikube tunnel
+minikube -p ticketgo tunnel
 ```
 
 Configurar `adminPassword` con el valor de `ADMIN_PASSWORD`
