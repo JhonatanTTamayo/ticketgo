@@ -97,6 +97,11 @@ kubectl config use-context ticketgo
 
 Verificar el estado del clúster:
 
+```powershell
+docker build -t gateway:1.0.0 ./gateway
+docker build -t auth-service:1.0.0 ./services/auth-service
+docker build -t audit-service:1.0.0 ./services/audit-service
+docker build -t ticketgo-service:1.0.0 ./services/ticketgo-service
 ```bash
 minikube -p ticketgo status
 kubectl get nodes
@@ -121,6 +126,11 @@ docker build -t gateway:latest ./gateway
 
 Verificar las imágenes:
 
+```powershell
+minikube image load gateway:1.0.0
+minikube image load auth-service:1.0.0
+minikube image load audit-service:1.0.0
+minikube image load ticketgo-service:1.0.0
 ```bash
 docker images
 ```
@@ -510,6 +520,12 @@ Para ejecutar las pruebas:
 
 La colección utiliza variables generadas durante la ejecución para relacionar usuarios, escenarios, localidades, eventos, compras, boletas y validaciones.
 
+```powershell
+docker build -t ticketgo-service:1.0.0 ./services/ticketgo-service
+minikube image rm docker.io/library/ticketgo-service:1.0.0
+minikube image load ticketgo-service:1.0.0
+kubectl rollout restart deployment/ticketgo-service -n ticketgo
+kubectl rollout status deployment/ticketgo-service -n ticketgo
 Los módulos deben ejecutarse en orden para garantizar que las solicitudes dispongan de los datos necesarios.
 
 Consultar la documentación completa de Bruno en:

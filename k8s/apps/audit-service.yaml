@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: audit-service
-          image: audit-service:latest
+          image: audit-service:1.0.0
           imagePullPolicy: Never
           ports:
             - containerPort: 3003
