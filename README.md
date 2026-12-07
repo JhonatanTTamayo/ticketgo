@@ -45,4 +45,24 @@ docs/                     Diseño y documentación
 
 ## Cómo ejecutarlo
 
-Pendiente: se documentará cuando estén listos los servicios y el despliegue en Minikube.
+Desde la raíz del repositorio, sigue la [guía de despliegue en Minikube](k8s/README.md). Incluye los requisitos, la creación del perfil `ticketgo`, la construcción de las imágenes, la configuración de los secretos y el despliegue de las bases de datos, los servicios y el Ingress.
+
+Con el despliegue activo, abre la [colección de Bruno](bruno/ticketgo/README.md), selecciona el entorno `minikube` y configura la contraseña del administrador inicial con el valor usado en el despliegue. Ejecuta la colección en orden para probar el flujo completo a través del Ingress.
+
+## Permisos de TicketGo
+
+| Operación | ADMIN | ORGANIZADOR | CLIENTE |
+| --- | --- | --- | --- |
+| Consultar escenarios y localidades | Sí | Sí | Sí |
+| Crear, editar o eliminar escenarios y localidades | Sí | — | — |
+| Consultar eventos y precios | Sí | Sí | Eventos publicados |
+| Crear eventos, editar borradores, definir precios, publicar o cancelar | Sí | Eventos propios | — |
+| Comprar boletas y consultar las compras propias | — | — | Sí |
+| Consultar el detalle de una compra o boleta | Sí | — | Registros propios |
+| Consultar boletas de un evento, validar ingreso y consultar reportes | Sí | Eventos propios | — |
+| Anular una boleta individual | Sí | — | — |
+| Administrar usuarios y consultar Auditoría | Sí | — | — |
+
+## Aportes de Isabella
+
+Implementación y pruebas unitarias de escenarios, localidades, eventos y precios. Preparación del Dockerfile, manifiestos y migración inicial de TicketGo para Minikube. El historial conserva los aportes de implementación en las ramas `feature/escenarios-localidades`, `feature/eventos`, `feature/precios`, `feature/pruebas-unitarias` y `feature/ticketgo-k8s`.

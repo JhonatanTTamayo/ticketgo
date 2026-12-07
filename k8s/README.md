@@ -342,7 +342,7 @@ Los siete pods del proyecto deben alcanzar el estado `1/1 Running`.
 | TicketGo MySQL | 3306 |
 | Audit MySQL | 3306 |
 
-## 13. Migraciones de TicketGo
+## 13. Migraciones de bases de datos
 
 TicketGo utiliza TypeORM para administrar la estructura de su base de datos.
 
@@ -356,7 +356,7 @@ DB_MIGRATIONS_RUN: "true"
 
 Esto permite ejecutar las migraciones automáticamente al iniciar el microservicio, sin utilizar la sincronización automática de entidades.
 
-Auth y Audit utilizan la sincronización de TypeORM según la configuración actual del proyecto.
+Auth y Audit ejecutan su migración inicial al arrancar con `DB_SYNCHRONIZE: "false"`. La migración crea `usuarios` o `audit_events` si la tabla falta. Si la tabla ya existe por un despliegue anterior con sincronización, la migración conserva sus datos. Las migraciones iniciales protegen esas tablas contra una reversión destructiva.
 
 ### Verificar las migraciones
 
@@ -390,7 +390,7 @@ Las tablas esperadas son:
 - precios_localidad
 - validaciones
 
-La tabla `migrations` registra las migraciones ejecutadas y evita que se apliquen nuevamente.
+La tabla `migrations` registra las migraciones ejecutadas y evita que se apliquen nuevamente. La migración de fechas de TicketGo amplía las columnas del evento a `datetime(3)` para que los milisegundos de las respuestas y de Auditoría coincidan con los datos persistidos.
 
 Para salir de MySQL:
 
@@ -480,7 +480,7 @@ Las pruebas funcionales completas se realizan utilizando la colección ubicada e
 bruno/ticketgo/
 ```
 
-La colección contiene 78 solicitudes organizadas en 11 módulos:
+La colección contiene 93 solicitudes organizadas en 12 módulos:
 
 | Módulo | Solicitudes |
 |---|---:|
@@ -495,7 +495,8 @@ La colección contiene 78 solicitudes organizadas en 11 módulos:
 | 09 Reportes | 7 |
 | 10 Cancelacion del evento | 5 |
 | 11 Historial de auditoria | 2 |
-| Total | 78 |
+| 12 Cobertura de rutas | 15 |
+| Total | 93 |
 
 Para ejecutar las pruebas:
 
@@ -504,7 +505,7 @@ Para ejecutar las pruebas:
 3. Seleccionar el entorno `minikube`.
 4. Configurar las credenciales correspondientes.
 5. Verificar que la variable `baseUrl` apunte a la dirección del Ingress.
-6. Ejecutar los módulos en orden, desde el 01 hasta el 11.
+6. Ejecutar los módulos en orden, desde el 01 hasta el 12.
 7. Revisar los resultados de las solicitudes y sus assertions.
 
 La colección utiliza variables generadas durante la ejecución para relacionar usuarios, escenarios, localidades, eventos, compras, boletas y validaciones.
@@ -517,10 +518,12 @@ Consultar la documentación completa de Bruno en:
 
 ## 16. Swagger
 
-Para consultar la documentación de TicketGo durante el desarrollo, ejecutar:
+Para consultar la documentación de los servicios, ejecuta cada comando en una terminal independiente:
 
 ```bash
 kubectl port-forward svc/ticketgo-service 3002:3000 -n ticketgo
+kubectl port-forward svc/auth-service 3001:3001 -n ticketgo
+kubectl port-forward svc/audit-service 3003:3003 -n ticketgo
 ```
 
 Mantener la terminal abierta mientras se utiliza Swagger.
@@ -529,6 +532,8 @@ Abrir en el navegador:
 
 ```text
 http://localhost:3002/docs
+http://localhost:3001/api/auth/docs
+http://localhost:3003/api/audit/docs
 ```
 
 Swagger permite consultar los endpoints de los siguientes módulos:
@@ -598,16 +603,14 @@ kubectl logs -f deployment/ticketgo-service -n ticketgo
 
 ## 18. Actualizar una imagen Docker
 
-Cuando se realicen cambios en el código de un microservicio, se debe construir nuevamente su imagen y cargarla en Minikube.
+Construye y carga una etiqueta nueva cada vez que cambie el código. Kubernetes usará esa etiqueta en el nuevo pod. Ejemplo con TicketGo en PowerShell:
 
-Ejemplo con TicketGo:
-
-```bash
-docker build -t ticketgo-service:latest ./services/ticketgo-service
-minikube -p ticketgo image rm docker.io/library/ticketgo-service:latest
-minikube -p ticketgo image load ticketgo-service:latest
-kubectl rollout restart deployment/ticketgo-service -n ticketgo
-kubectl rollout status deployment/ticketgo-service -n ticketgo
+```powershell
+$imagen = "ticketgo-service:local-$(Get-Date -Format yyyyMMddHHmmss)"
+docker build -t $imagen ./services/ticketgo-service
+minikube -p ticketgo image load $imagen
+kubectl --context ticketgo -n ticketgo set image deployment/ticketgo-service "ticketgo-service=$imagen"
+kubectl --context ticketgo -n ticketgo rollout status deployment/ticketgo-service
 ```
 
 Verificar el estado del servicio:
@@ -704,7 +707,7 @@ Si aparece el error `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` en Audit, revisar la vari
 
 Verificar que cada comprobación utilice el puerto y protocolo correspondiente.
 
-MySQL utiliza conexiones TCP en el puerto 3306. TicketGo utiliza el endpoint HTTP `/health` en el puerto 3000.
+MySQL utiliza conexiones TCP en el puerto 3306. TicketGo, Auth y Audit utilizan el endpoint HTTP `/health` en sus puertos 3000, 3001 y 3003. El Gateway utiliza `/actuator/health/readiness` y `/actuator/health/liveness`.
 
 ### Error 503
 
@@ -789,24 +792,17 @@ El comando `minikube delete -p ticketgo` elimina el clúster y puede ocasionar l
 
 ## 22. Estado de validación
 
-| Actividad | Estado |
-|---|---|
-| Configuración de los manifiestos de Kubernetes | Completada |
-| Simplificación de los manifiestos YAML | Completada |
-| Revisión estática de los manifiestos | Completada |
-| Configuración de migraciones de TicketGo | Completada |
-| Despliegue previo de TicketGo y MySQL | Validado |
-| Verificación previa de las migraciones | Validada |
-| Verificación previa del Health Check de TicketGo | Validada |
-| Preparación de la colección de Bruno | Completada |
-| Revisión estática de las 78 solicitudes | Completada |
-| Validación integral del despliegue actualizado | Pendiente |
-| Ejecución integral de la colección Bruno | Pendiente |
+Validación local del 7 de diciembre de 2026 en el perfil `ticketgo`.
 
-Las validaciones previas corresponden al despliegue individual de TicketGo y su base de datos.
+| Componente | Compilación | Pruebas aprobadas | Cobertura de líneas de Jest |
+|---|---|---:|---:|
+| TicketGo | Correcta | 77 | 83,39 % |
+| Auth | Correcta | 12 | 17,20 % |
+| Audit | Correcta | 4 | 19,12 % |
+| Gateway | Paquete Maven correcto | 20 | Sin medición |
 
-La revisión estática de los manifiestos y de la colección Bruno no sustituye las pruebas de integración en un entorno en ejecución.
-
-La validación integral debe realizarse en un equipo que cuente con los recursos necesarios para ejecutar Docker Desktop y Minikube.
-
-Antes de publicar una nueva versión, se debe verificar el funcionamiento conjunto del Gateway, Auth, TicketGo, Audit y sus respectivas bases de datos, además de ejecutar las 78 solicitudes de la colección Bruno.
+- Los siete pods quedaron `1/1 Running`, los tres PVC quedaron `Bound` y los servicios fueron `ClusterIP`. El Gateway respondió HTTP 200 a través del Ingress.
+- Las tres aplicaciones NestJS respondieron HTTP 200 en `/health` y en sus endpoints JSON de OpenAPI. Las tres bases registraron sus migraciones. MySQL confirmó precisión de tres decimales para las fechas de eventos.
+- Bruno aprobó las 93 solicitudes y las 336 comprobaciones. La primera corrida, con la imagen anterior de TicketGo y los filtros incompletos de Bruno, había aprobado 56 de 78 solicitudes.
+- La prueba de concurrencia por Ingress obtuvo una compra aceptada y una rechazada en cada escenario. Con un cupo y dos clientes, se vendió una sola boleta. Con dos compras simultáneas de cuatro boletas del mismo cliente, el límite acumulado rechazó la segunda.
+- La consulta de Auditoría confirmó los cambios `CREATE`, `UPDATE` y `DELETE` de un mismo precio, con sus estados anterior y posterior.
