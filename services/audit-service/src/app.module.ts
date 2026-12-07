@@ -8,6 +8,7 @@ import { buildDatabaseConfig } from './config/database.config';
 import { validateEnvironment } from './config/env.validation';
 import { EventsModule } from './modules/events/events.module';
 import { SecurityModule } from './security/security.module';
+import { HealthController } from './health.controller';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { SecurityModule } from './security/security.module';
     SecurityModule,
     EventsModule,
   ],
+  controllers: [HealthController],
   providers: [
     // Primero se identifica al usuario (401) y luego se revisa su rol (403).
     { provide: APP_GUARD, useClass: JwtAuthGuard },

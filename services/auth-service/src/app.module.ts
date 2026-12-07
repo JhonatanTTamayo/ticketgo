@@ -9,6 +9,7 @@ import { validateEnvironment } from './config/env.validation';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { SecurityModule } from './security/security.module';
+import { HealthController } from './health.controller';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { SecurityModule } from './security/security.module';
     UsersModule,
     AuthModule,
   ],
+  controllers: [HealthController],
   providers: [
     // El orden importa: primero se identifica al usuario (401) y luego se revisa su rol (403).
     { provide: APP_GUARD, useClass: JwtAuthGuard },
