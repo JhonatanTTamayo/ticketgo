@@ -1,0 +1,54 @@
+meta {
+  name: 2 Una boleta usada no se valida otra vez
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/validaciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "codigo": "{{codigoBoleta1}}"
+  }
+}
+
+tests {
+  test("responde 409", function () {
+    expect(res.status).to.equal(409);
+  });
+
+  test("el error usa el formato uniforme", function () {
+    expect(res.body.statusCode).to.equal(409);
+    expect(res.body.message).to.exist;
+    expect(res.body.timestamp).to.exist;
+    expect(res.body.path).to.exist;
+  });
+
+  test("rechaza la segunda validacion de la boleta", function () {
+    expect(res.body.message).to.equal(
+      "La boleta ya no se puede validar"
+    );
+  });
+}
+
+docs {
+  Intenta validar nuevamente la primera boleta VIP,
+  que ya fue utilizada en la solicitud anterior.
+
+  El sistema debe rechazar la segunda validacion
+  con HTTP 409 Conflict.
+
+  Una boleta en estado USADA no puede generar
+  un nuevo registro de ingreso.
+
+  La cantidad de validaciones del evento debe
+  permanecer en uno.
+}

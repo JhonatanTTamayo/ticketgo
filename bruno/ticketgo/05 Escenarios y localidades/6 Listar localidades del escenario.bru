@@ -1,0 +1,68 @@
+meta {
+  name: 6 Listar localidades del escenario
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/escenarios/{{escenarioId}}/localidades
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("devuelve exactamente dos localidades", function () {
+    expect(res.body.data).to.be.an("array").with.lengthOf(2);
+  });
+
+  test("contiene la localidad VIP creada", function () {
+    const vip = res.body.data.find(
+      (l) => l.id === bru.getVar("localidadVipId")
+    );
+
+    expect(vip).to.exist;
+    expect(vip.nombre).to.equal("VIP");
+    expect(vip.capacidad).to.equal(100);
+  });
+
+  test("contiene la localidad General creada", function () {
+    const general = res.body.data.find(
+      (l) => l.id === bru.getVar("localidadGeneralId")
+    );
+
+    expect(general).to.exist;
+    expect(general.nombre).to.equal("General");
+    expect(general.capacidad).to.equal(300);
+  });
+
+  test("la capacidad total asignada es de 400 personas", function () {
+    const total = res.body.data.reduce(
+      (suma, localidad) => suma + localidad.capacidad, 0
+    );
+
+    expect(total).to.equal(400);
+  });
+
+  test("la localidad rechazada no fue creada", function () {
+    expect(res.body.data.some(
+      (l) => l.nombre === "Palco"
+    )).to.equal(false);
+  });
+}
+
+docs {
+  Comprueba que un CLIENTE puede consultar las localidades
+  del escenario y que únicamente existen VIP y General.
+
+  Verifica sus identificadores, nombres y capacidades,
+  además de confirmar que Palco no fue creada al superar
+  la capacidad disponible del escenario.
+}

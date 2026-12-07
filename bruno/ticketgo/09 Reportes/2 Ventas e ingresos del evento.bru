@@ -1,0 +1,103 @@
+meta {
+  name: 2 Ventas e ingresos del evento
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/reportes/eventos/{{eventoId}}/ventas
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("el reporte corresponde al evento actual", function () {
+    expect(res.body.eventoId).to.equal(
+      bru.getVar("eventoId")
+    );
+
+    expect(res.body.eventoNombre).to.equal(
+      "Concierto de prueba " + bru.getVar("sufijo")
+    );
+
+    expect(res.body.estado).to.equal("PUBLICADO");
+  });
+
+  test("contabiliza exactamente dos boletas vendidas", function () {
+    expect(res.body.boletasVendidas).to.equal(2);
+  });
+
+  test("los ingresos son exactamente 500000 pesos", function () {
+    expect(res.body.ingresos).to.equal(500000);
+  });
+
+  test("devuelve el detalle de las dos localidades", function () {
+    expect(res.body.porLocalidad)
+      .to.be.an("array").with.lengthOf(2);
+  });
+
+  test("VIP registra dos ventas y 500000 pesos", function () {
+    const vip = res.body.porLocalidad.find(
+      (l) => l.localidadId === bru.getVar("localidadVipId")
+    );
+
+    expect(vip).to.exist;
+    expect(vip.nombre).to.equal("VIP");
+    expect(vip.boletasVendidas).to.equal(2);
+    expect(vip.ingresos).to.equal(500000);
+  });
+
+  test("General no registra ventas ni ingresos", function () {
+    const general = res.body.porLocalidad.find(
+      (l) => l.localidadId === bru.getVar("localidadGeneralId")
+    );
+
+    expect(general).to.exist;
+    expect(general.nombre).to.equal("General");
+    expect(general.boletasVendidas).to.equal(0);
+    expect(general.ingresos).to.equal(0);
+  });
+
+  test("los totales coinciden con el detalle por localidad", function () {
+    const vendidas = res.body.porLocalidad.reduce(
+      (total, l) => total + l.boletasVendidas, 0
+    );
+
+    const ingresos = res.body.porLocalidad.reduce(
+      (total, l) => total + l.ingresos, 0
+    );
+
+    expect(vendidas).to.equal(res.body.boletasVendidas);
+    expect(ingresos).to.equal(res.body.ingresos);
+  });
+}
+
+docs {
+  Verifica el reporte de ventas e ingresos del evento.
+
+  Se compraron dos boletas VIP de 250000 pesos
+  y una boleta General de 80000 pesos.
+
+  La boleta General fue anulada por el ADMIN.
+
+  Las boletas ACTIVAS y USADAS cuentan como vendidas.
+  Las boletas ANULADAS no cuentan como ventas
+  ni como ingresos.
+
+  Resultados esperados:
+  - VIP: 2 vendidas y 500000 pesos.
+  - General: 0 vendidas y 0 pesos.
+  - Total: 2 vendidas y 500000 pesos.
+
+  Comprueba que los importes se expresen en pesos
+  colombianos y que los totales coincidan con
+  el detalle de cada localidad.
+}

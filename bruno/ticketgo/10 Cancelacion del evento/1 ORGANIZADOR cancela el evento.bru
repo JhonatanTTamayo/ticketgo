@@ -1,0 +1,85 @@
+meta {
+  name: 1 ORGANIZADOR cancela el evento
+  type: http
+  seq: 1
+}
+
+patch {
+  url: {{baseUrl}}/api/ticketgo/eventos/{{eventoId}}/cancelar
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("cancela el evento correcto", function () {
+    expect(res.body.evento.id).to.equal(
+      bru.getVar("eventoId")
+    );
+
+    expect(res.body.evento.nombre).to.equal(
+      "Concierto de prueba " + bru.getVar("sufijo")
+    );
+
+    expect(res.body.evento.estado).to.equal("CANCELADO");
+  });
+
+  test("conserva el organizador y el escenario", function () {
+    expect(res.body.evento.organizadorId).to.equal(
+      bru.getVar("organizadorId")
+    );
+
+    expect(res.body.evento.escenario.id).to.equal(
+      bru.getVar("escenarioId")
+    );
+  });
+
+  test("registra una fecha de cancelacion valida", function () {
+    const evento = res.body.evento;
+
+    expect(evento.canceladoEn).to.be.a("string");
+    expect(evento.publicadoEn).to.be.a("string");
+
+    const cancelacion = Date.parse(evento.canceladoEn);
+    const publicacion = Date.parse(evento.publicadoEn);
+
+    expect(Number.isFinite(cancelacion)).to.equal(true);
+    expect(Number.isFinite(publicacion)).to.equal(true);
+
+    expect(cancelacion).to.be.at.least(publicacion);
+  });
+
+  test("anula exactamente las dos boletas VIP restantes", function () {
+    expect(res.body.boletasAnuladas).to.equal(2);
+  });
+}
+
+docs {
+  Verifica que el ORGANIZADOR pueda cancelar
+  su evento publicado.
+
+  Comprueba el cambio de estado a CANCELADO,
+  la fecha de cancelacion y la conservacion
+  de los datos originales del evento.
+
+  Antes de cancelar existen tres boletas:
+  - VIP 1: USADA.
+  - VIP 2: ACTIVA.
+  - General: ANULADA.
+
+  La cancelacion debe anular las dos boletas VIP,
+  incluyendo la que ya fue utilizada.
+
+  La boleta General no debe contabilizarse
+  nuevamente porque ya estaba anulada.
+
+  El resultado esperado es exactamente
+  dos nuevas anulaciones.
+}

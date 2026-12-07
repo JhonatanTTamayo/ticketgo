@@ -1,0 +1,66 @@
+meta {
+  name: 1 ADMIN crea escenario
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/escenarios
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+body:json {
+  {
+    "nombre": "Estadio de prueba {{sufijo}}",
+    "direccion": "Calle 1 # 2-3",
+    "ciudad": "Manizales",
+    "capacidad": 500
+  }
+}
+
+script:pre-request {
+  bru.setVar("sufijo", Date.now());
+}
+
+vars:post-response {
+  escenarioId: res.body.id
+}
+
+tests {
+  test("responde 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("devuelve el identificador del escenario", function () {
+    expect(res.body.id).to.be.a("string").and.not.be.empty;
+  });
+
+  test("los datos coinciden con el escenario creado", function () {
+    expect(res.body.nombre).to.equal(
+      "Estadio de prueba " + bru.getVar("sufijo")
+    );
+    expect(res.body.direccion).to.equal("Calle 1 # 2-3");
+    expect(res.body.ciudad).to.equal("Manizales");
+  });
+
+  test("la capacidad total es correcta", function () {
+    expect(res.body.capacidad).to.equal(500);
+  });
+
+  test("arranca sin capacidad asignada", function () {
+    expect(res.body.capacidadAsignada).to.equal(0);
+    expect(res.body.capacidadDisponible).to.equal(500);
+  });
+}
+
+docs {
+  El nombre lleva un sufijo con la hora para poder
+  ejecutar la colección varias veces sin repetir nombres.
+  El escenario comienza con una capacidad total de 500
+  personas y sin localidades asignadas.
+}

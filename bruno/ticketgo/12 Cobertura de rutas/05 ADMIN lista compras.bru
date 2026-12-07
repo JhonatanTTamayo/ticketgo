@@ -1,0 +1,25 @@
+meta {
+  name: ADMIN lista compras
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/compras
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("cumple el resultado esperado", function () {
+    expect(res.body.some(compra => compra.id === bru.getVar("compraId"))).to.equal(true);
+  });
+}

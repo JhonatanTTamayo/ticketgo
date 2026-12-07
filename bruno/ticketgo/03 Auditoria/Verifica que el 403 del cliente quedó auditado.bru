@@ -1,3 +1,4 @@
+
 meta {
   name: Verifica que el 403 del cliente quedó auditado
   type: http
@@ -5,7 +6,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/audit/events
+  url: {{baseUrl}}/api/audit/events?usuarioId={{clienteId}}&servicioOrigen=gateway&accion=REQUEST&page=1&limit=100
   body: none
   auth: bearer
 }
@@ -13,6 +14,9 @@ get {
 params:query {
   usuarioId: {{clienteId}}
   servicioOrigen: gateway
+  accion: REQUEST
+  page: 1
+  limit: 100
 }
 
 auth:bearer {
@@ -20,20 +24,42 @@ auth:bearer {
 }
 
 script:pre-request {
-  await bru.sleep(1500); // el Gateway envía los eventos en segundo plano
+  await bru.sleep(3000);
 }
 
 tests {
-  test("consulta por usuario", function () {
+  test("consulta por usuario responde 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("aparece el 403 del cliente con su rol", function () {
-    const hit = res.body.items.find((e) => e.codigoRespuesta === 403 && e.rol === "CLIENTE" && e.ruta === "/api/audit/events");
+
+  test("devuelve registros de auditoría", function () {
+    expect(res.body.items).to.be.an("array").and.not.be.empty;
+  });
+
+  test("todos los registros cumplen los filtros", function () {
+    res.body.items.forEach((e) => {
+      expect(e.usuarioId).to.equal(bru.getVar("clienteId"));
+      expect(e.servicioOrigen).to.equal("gateway");
+      expect(e.accion).to.equal("REQUEST");
+    });
+  });
+
+  test("el 403 del cliente quedó auditado correctamente", function () {
+    const hit = res.body.items.find((e) =>
+      e.codigoRespuesta === 403 &&
+      e.rol === "CLIENTE" &&
+      e.ruta === "/api/audit/events" &&
+      e.metodo === "GET"
+    );
+
     expect(hit, "evento del 403").to.exist;
-    expect(hit.metodo).to.equal("GET");
+    expect(hit.tipo).to.equal("REQUEST");
+    expect(hit.id).to.be.a("string").and.not.be.empty;
+    expect(Number.isFinite(Date.parse(hit.ocurridoEn))).to.equal(true);
   });
 }
 
 docs {
   Prueba de extremo a extremo: Gateway -> Auditoría -> consulta filtrada por usuario.
+  Se espera 3 segundos porque el Gateway envía los eventos en segundo plano.
 }

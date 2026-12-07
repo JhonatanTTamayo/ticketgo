@@ -1,0 +1,42 @@
+
+meta {
+  name: 6 Perfil con token
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("devuelve el usuario del token", function () {
+    expect(res.body.id).to.equal(bru.getVar("clienteId"));
+    expect(res.body.email).to.equal(bru.getEnvVar("clienteEmail"));
+  });
+
+  test("el usuario tiene rol CLIENTE y está activo", function () {
+    expect(res.body.rol).to.equal("CLIENTE");
+    expect(res.body.activo).to.equal(true);
+  });
+
+  test("devuelve los datos del perfil", function () {
+    expect(res.body.nombre).to.be.a("string").and.not.be.empty;
+    expect(Number.isFinite(Date.parse(res.body.createdAt))).to.equal(true);
+  });
+
+  test("nunca devuelve la contraseña ni el hash", function () {
+    expect(res.body).to.not.have.property("passwordHash");
+    expect(res.body).to.not.have.property("password");
+  });
+}

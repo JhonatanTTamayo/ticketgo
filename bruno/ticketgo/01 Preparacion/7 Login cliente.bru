@@ -1,3 +1,4 @@
+
 meta {
   name: 7 Login cliente
   type: http
@@ -23,10 +24,19 @@ vars:post-response {
 }
 
 tests {
-  test("login correcto", function () {
+  test("responde 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("el token trae el rol", function () {
-    expect(res.body.user.rol).to.be.a("string");
+
+  test("devuelve un token de acceso", function () {
+    expect(res.body.accessToken).to.be.a("string").and.not.be.empty;
+  });
+
+  test("el usuario tiene rol CLIENTE", function () {
+    expect(res.body.user.rol).to.equal("CLIENTE");
+  });
+
+  test("devuelve el identificador del cliente", function () {
+    expect(res.body.user.id).to.be.a("string").and.not.be.empty;
   });
 }

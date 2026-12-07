@@ -1,0 +1,60 @@
+
+meta {
+  name: 7 ADMIN lista usuarios
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/auth/users?page=1&limit=20
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 1
+  limit: 20
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("devuelve una lista de usuarios", function () {
+    expect(res.body.data).to.be.an("array").and.not.be.empty;
+    expect(res.body.total).to.be.a("number");
+    expect(res.body.total).to.be.at.least(res.body.data.length);
+  });
+
+  test("la paginación es correcta", function () {
+    expect(res.body.page).to.equal(1);
+    expect(res.body.limit).to.equal(20);
+    expect(res.body.data.length).to.be.at.most(20);
+    expect(res.body.totalPages).to.equal(
+      Math.ceil(res.body.total / res.body.limit)
+    );
+  });
+
+  test("los usuarios tienen los campos esperados", function () {
+    res.body.data.forEach((u) => {
+      expect(u.id).to.be.a("string").and.not.be.empty;
+      expect(u.nombre).to.be.a("string").and.not.be.empty;
+      expect(u.email).to.be.a("string").and.not.be.empty;
+      expect(u.rol).to.be.oneOf(["ADMIN", "ORGANIZADOR", "CLIENTE"]);
+      expect(u.activo).to.be.a("boolean");
+      expect(Number.isFinite(Date.parse(u.createdAt))).to.equal(true);
+    });
+  });
+
+  test("ningún usuario expone su contraseña ni su hash", function () {
+    res.body.data.forEach((u) => {
+      expect(u).to.not.have.property("password");
+      expect(u).to.not.have.property("passwordHash");
+    });
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Eliminar escenario temporal
+  type: http
+  seq: 12
+}
+
+delete {
+  url: {{baseUrl}}/api/ticketgo/escenarios/{{escenarioTemporalId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("responde 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

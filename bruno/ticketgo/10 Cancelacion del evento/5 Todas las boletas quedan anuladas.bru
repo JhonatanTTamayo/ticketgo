@@ -1,0 +1,136 @@
+meta {
+  name: 5 Todas las boletas quedan anuladas
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/eventos/{{eventoId}}/boletas
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("el evento conserva exactamente tres boletas", function () {
+    expect(res.body).to.be.an("array").with.lengthOf(3);
+  });
+
+  test("son las mismas boletas de la compra original", function () {
+    const idsEsperados = [
+      bru.getVar("boletaId1"),
+      bru.getVar("boletaId2"),
+      bru.getVar("boletaAnularId")
+    ];
+
+    const idsRecibidos = res.body.map((b) => b.id);
+
+    expect(idsRecibidos).to.have.members(idsEsperados);
+  });
+
+  test("todas las boletas pertenecen al evento cancelado", function () {
+    res.body.forEach((b) => {
+      expect(b.eventoId).to.equal(
+        bru.getVar("eventoId")
+      );
+    });
+  });
+
+  test("todas las boletas quedan ANULADAS", function () {
+    res.body.forEach((b) => {
+      expect(b.estado).to.equal("ANULADA");
+    });
+  });
+
+  test("las dos boletas VIP conservan sus codigos", function () {
+    const vip1 = res.body.find(
+      (b) => b.id === bru.getVar("boletaId1")
+    );
+
+    const vip2 = res.body.find(
+      (b) => b.id === bru.getVar("boletaId2")
+    );
+
+    expect(vip1).to.exist;
+    expect(vip2).to.exist;
+
+    expect(vip1.codigo).to.equal(
+      bru.getVar("codigoBoleta1")
+    );
+
+    expect(vip2.codigo).to.equal(
+      bru.getVar("codigoBoleta2")
+    );
+
+    expect(vip1.localidadId).to.equal(
+      bru.getVar("localidadVipId")
+    );
+
+    expect(vip2.localidadId).to.equal(
+      bru.getVar("localidadVipId")
+    );
+
+    expect(vip1.centavos).to.equal(25000000);
+    expect(vip2.centavos).to.equal(25000000);
+  });
+
+  test("la boleta General conserva sus datos", function () {
+    const general = res.body.find(
+      (b) => b.id === bru.getVar("boletaAnularId")
+    );
+
+    expect(general).to.exist;
+
+    expect(general.codigo).to.equal(
+      bru.getVar("codigoBoletaAnulada")
+    );
+
+    expect(general.localidadId).to.equal(
+      bru.getVar("localidadGeneralId")
+    );
+
+    expect(general.centavos).to.equal(8000000);
+    expect(general.estado).to.equal("ANULADA");
+  });
+
+  test("no quedan boletas activas ni usadas", function () {
+    const activas = res.body.filter(
+      (b) => b.estado === "ACTIVA"
+    );
+
+    const usadas = res.body.filter(
+      (b) => b.estado === "USADA"
+    );
+
+    expect(activas.length).to.equal(0);
+    expect(usadas.length).to.equal(0);
+  });
+}
+
+docs {
+  Verifica el estado final de todas las boletas
+  despues de cancelar el evento.
+
+  Deben conservarse exactamente las tres
+  boletas emitidas en la compra original.
+
+  Las dos boletas VIP y la boleta General
+  deben tener estado ANULADA.
+
+  La cancelacion no debe eliminar las boletas
+  ni modificar sus identificadores, codigos,
+  localidades o precios originales.
+
+  Comprueba tambien que los intentos de compra
+  rechazados no hayan generado nuevas boletas.
+
+  Esta solicitud debe ejecutarse al final
+  del modulo de cancelacion.
+}

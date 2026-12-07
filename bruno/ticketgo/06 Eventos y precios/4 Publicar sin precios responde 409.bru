@@ -1,0 +1,38 @@
+meta {
+  name: 4 Publicar sin precios responde 409
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/ticketgo/eventos/{{eventoId}}/publicar
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+tests {
+  test("responde 409", function () {
+    expect(res.status).to.equal(409);
+  });
+
+  test("devuelve el formato de error uniforme", function () {
+    expect(res.body.statusCode).to.equal(409);
+    expect(res.body).to.have.property("message");
+    expect(res.body).to.have.property("timestamp");
+    expect(res.body).to.have.property("path");
+  });
+}
+
+docs {
+  Verifica que un ORGANIZADOR no pueda publicar un evento
+  que todavia no tiene precios configurados.
+
+  Para publicar se necesita al menos un precio asociado
+  a una localidad del escenario.
+
+  Esta solicitud debe ejecutarse antes de definir los precios.
+}

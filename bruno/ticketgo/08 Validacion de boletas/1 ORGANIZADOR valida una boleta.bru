@@ -1,0 +1,70 @@
+meta {
+  name: 1 ORGANIZADOR valida una boleta
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/validaciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "codigo": "{{codigoBoleta1}}"
+  }
+}
+
+vars:post-response {
+  validacionId: res.body.id
+}
+
+tests {
+  test("responde 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("genera un identificador de validacion", function () {
+    expect(res.body.id).to.be.a("string").and.not.be.empty;
+  });
+
+  test("registra el ingreso de la boleta correcta", function () {
+    expect(res.body.boletaId).to.equal(
+      bru.getVar("boletaId1")
+    );
+  });
+
+  test("la validacion pertenece al evento actual", function () {
+    expect(res.body.eventoId).to.equal(
+      bru.getVar("eventoId")
+    );
+  });
+
+  test("registra una fecha de validacion valida", function () {
+    expect(res.body.validadaEn).to.be.a("string");
+    expect(Number.isFinite(
+      Date.parse(res.body.validadaEn)
+    )).to.equal(true);
+  });
+}
+
+docs {
+  Verifica que el ORGANIZADOR pueda registrar
+  el ingreso correspondiente a una boleta activa
+  de su evento publicado.
+
+  Se utiliza la primera boleta VIP de la compra.
+
+  Comprueba el identificador de la validacion,
+  la boleta, el evento y la fecha del ingreso.
+
+  Guarda validacionId para verificar posteriormente
+  que el ingreso quede registrado una sola vez.
+
+  La boleta debe pasar de ACTIVA a USADA.
+}

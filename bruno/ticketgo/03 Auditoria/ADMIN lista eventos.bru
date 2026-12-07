@@ -1,3 +1,4 @@
+
 meta {
   name: ADMIN lista eventos
   type: http
@@ -5,7 +6,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/audit/events
+  url: {{baseUrl}}/api/audit/events?page=1&limit=20
   body: none
   auth: bearer
 }
@@ -23,8 +24,22 @@ tests {
   test("ADMIN puede listar", function () {
     expect(res.status).to.equal(200);
   });
-  test("respuesta paginada", function () {
+
+  test("la respuesta contiene una lista de eventos", function () {
     expect(res.body.items).to.be.an("array");
+  });
+
+  test("el total es un entero no negativo", function () {
     expect(res.body.total).to.be.a("number");
+    expect(Number.isInteger(res.body.total)).to.equal(true);
+    expect(res.body.total).to.be.at.least(0);
+  });
+
+  test("respeta el límite de paginación", function () {
+    expect(res.body.items.length).to.be.at.most(20);
+  });
+
+  test("el total es coherente con los registros devueltos", function () {
+    expect(res.body.total).to.be.at.least(res.body.items.length);
   });
 }

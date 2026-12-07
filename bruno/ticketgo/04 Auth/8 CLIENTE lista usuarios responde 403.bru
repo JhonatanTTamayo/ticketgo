@@ -1,11 +1,11 @@
 meta {
-  name: Historial CLIENTE responde 403
+  name: 8 CLIENTE lista usuarios responde 403
   type: http
-  seq: 10
+  seq: 8
 }
 
 get {
-  url: {{baseUrl}}/api/audit/events/history/Evento/{{eventoId}}
+  url: {{baseUrl}}/api/auth/users
   body: none
   auth: bearer
 }
@@ -15,13 +15,17 @@ auth:bearer {
 }
 
 tests {
-  test("un cliente no ve historiales", function () {
+  test("responde 403", function () {
     expect(res.status).to.equal(403);
   });
   test("el error usa el formato uniforme", function () {
-    expect(res.body.statusCode).to.equal(403);
+    expect(res.body.statusCode).to.equal(res.status);
     expect(res.body.message).to.exist;
     expect(res.body.timestamp).to.exist;
     expect(res.body.path).to.exist;
   });
+}
+
+docs {
+  El token es válido (no es 401) pero el rol no alcanza: solo ADMIN gestiona usuarios.
 }
