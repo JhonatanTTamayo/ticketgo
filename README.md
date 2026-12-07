@@ -2,6 +2,15 @@
 
 Proyecto final de Arquitectura de Microservicios (Grupo 3). TicketGo permite a una empresa organizadora publicar eventos, vender boletas por localidad y validar el ingreso de los asistentes con un código único.
 
+## Funcionalidades
+
+- Gestionar escenarios, localidades, eventos y precios en pesos colombianos.
+- Comprar boletas, consultar disponibilidad y validar el ingreso al evento.
+- Consultar ventas, ingresos, ocupación y asistencia por evento.
+- Administrar cuentas y roles, y consultar el historial de operaciones en Auditoría.
+
+Las compras requieren un evento publicado con fecha futura y cupo disponible. Cada cliente puede tener hasta seis boletas vigentes por evento. Cancelar un evento anula todas sus boletas.
+
 ## Arquitectura
 
 ![Arquitectura](docs/arquitectura.png)
@@ -14,7 +23,9 @@ Proyecto final de Arquitectura de Microservicios (Grupo 3). TicketGo permite a u
 | TicketGo | NestJS + TypeORM | Escenarios, eventos, precios, compras, boletas, validación y reportes | `ticketgo_db` (MySQL) |
 | Auditoría | NestJS + TypeORM | Registro inmutable de peticiones y cambios | `audit_db` (MySQL) |
 
-Roles: `ADMIN`, `ORGANIZADOR`, `CLIENTE`. El diseño completo está en [`docs/`](docs/).
+El cliente accede por el Ingress. El Gateway valida el JWT y dirige cada solicitud a `/api/auth`, `/api/ticketgo` o `/api/audit`. Los servicios aplican sus permisos y cada uno usa su propia base MySQL, con credenciales y volumen persistente independientes. El Gateway registra las solicitudes y TicketGo registra los cambios confirmados.
+
+El [informe de arquitectura](docs/TicketGo_Informe.docx) documenta el modelo de datos, las reglas de negocio y el despliegue.
 
 ## Estructura del repositorio
 
@@ -24,6 +35,7 @@ services/auth-service/    Microservicio de autenticación
 services/ticketgo-service/ Microservicio de negocio
 services/audit-service/   Microservicio de auditoría
 k8s/                      Manifiestos de Kubernetes
+bruno/ticketgo/            Colección de integración de la API
 docs/                     Diseño y documentación
 ```
 
@@ -45,9 +57,56 @@ docs/                     Diseño y documentación
 
 ## Cómo ejecutarlo
 
-Desde la raíz del repositorio, sigue la [guía de despliegue en Minikube](k8s/README.md). Incluye los requisitos, la creación del perfil `ticketgo`, la construcción de las imágenes, la configuración de los secretos y el despliegue de las bases de datos, los servicios y el Ingress.
+Necesitas Docker Desktop en ejecución, Minikube, `kubectl` y Bruno. Ejecuta los comandos desde la raíz del repositorio.
 
-Con el despliegue activo, abre la [colección de Bruno](bruno/ticketgo/README.md), selecciona el entorno `minikube` y configura la contraseña del administrador inicial con el valor usado en el despliegue. Ejecuta la colección en orden para probar el flujo completo a través del Ingress.
+```powershell
+minikube start -p ticketgo --driver=docker
+minikube -p ticketgo addons enable ingress
+kubectl config use-context ticketgo
+```
+
+Sigue la [guía de despliegue en Minikube](k8s/README.md) para construir y cargar las cuatro imágenes, preparar los Secrets locales y aplicar los manifiestos. Cuando el Ingress esté desplegado, abre el túnel en otra terminal y comprueba el estado desde la primera.
+
+```powershell
+# Terminal del túnel
+minikube -p ticketgo tunnel
+
+# Terminal de comprobación
+kubectl --context ticketgo -n ticketgo get pods,pvc,ingress
+curl.exe -i http://127.0.0.1/actuator/health
+```
+
+La API queda disponible en `http://127.0.0.1` mientras el túnel esté activo. Para consultar Swagger, ejecuta los comandos de [acceso a OpenAPI](k8s/README.md#16-swagger).
+
+## Pruebas
+
+Abre `bruno/ticketgo` en Bruno y selecciona el entorno `minikube`. Configura `adminPassword` con la credencial de tu despliegue y ejecuta la colección desde el módulo 01 hasta el 12. El módulo de preparación obtiene y guarda los tokens para los tres roles. Consulta la [guía de Bruno](bruno/ticketgo/README.md).
+
+Para compilar y ejecutar las pruebas de los servicios NestJS en PowerShell:
+
+```powershell
+foreach ($servicio in 'auth-service', 'ticketgo-service', 'audit-service') {
+    Push-Location "services/$servicio"
+    try {
+        npm.cmd ci
+        if ($LASTEXITCODE -ne 0) { throw "Falló la instalación de $servicio" }
+        npm.cmd run build
+        if ($LASTEXITCODE -ne 0) { throw "Falló la compilación de $servicio" }
+        npm.cmd run test:cov -- --runInBand
+        if ($LASTEXITCODE -ne 0) { throw "Fallaron las pruebas de $servicio" }
+    } finally {
+        Pop-Location
+    }
+}
+```
+
+Para compilar y probar el Gateway con Java 21 y Maven:
+
+```powershell
+mvn.cmd -f gateway/pom.xml package
+```
+
+La validación local del 7 de diciembre de 2026 registró **93 solicitudes y 336 comprobaciones aprobadas** en Bruno. Los siete pods quedaron listos. Los resultados de compilación y cobertura están en el [registro de validación](k8s/README.md#22-estado-de-validación).
 
 ## Permisos de TicketGo
 
