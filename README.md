@@ -39,14 +39,16 @@ bruno/ticketgo/            Colección de integración de la API
 docs/                     Diseño y documentación
 ```
 
-## Integrantes
+## Integrantes y aportes
 
-| Integrante | Responsabilidad |
-| --- | --- |
-| Jhonatan Tamayo | Repositorio, microservicio Auth y reportes |
-| Isabella | Escenarios, localidades, eventos y precios |
-| Juan Pablo | Compras, boletas y validación |
-| Ethan | Auditoría y API Gateway |
+Los enlaces indican commits y PR representativos de cada aporte.
+
+| Integrante | Aportes comprobables | Evidencia en GitHub |
+| --- | --- | --- |
+| Jhonatan Tamayo | Preparó la estructura del repositorio y la plantilla de PR. Implementó Auth con registro, inicio de sesión, JWT, roles y gestión de usuarios por el administrador. Añadió las pruebas unitarias, los manifiestos de Auth y su MySQL, los reportes de ventas, ingresos, ocupación y asistencia, y una primera colección funcional completa de Bruno. | [Estructura inicial](https://github.com/JhonatanTTamayo/ticketgo/pull/1) · [Registro y login](https://github.com/JhonatanTTamayo/ticketgo/pull/4) · [Usuarios y pruebas de Auth](https://github.com/JhonatanTTamayo/ticketgo/pull/15) · [Despliegue de Auth](https://github.com/JhonatanTTamayo/ticketgo/pull/25) · [Reportes](https://github.com/JhonatanTTamayo/ticketgo/pull/26) · [Colección de Bruno](https://github.com/JhonatanTTamayo/ticketgo/commit/77c4b8a1f2a3c52ca02227a5161bf00183c0be84) |
+| Isabella Cruz | Implementó escenarios, localidades, eventos y precios. Programó las validaciones de capacidad y las operaciones de publicación de eventos y asignación de precios. Añadió pruebas unitarias para los cuatro módulos y preparó el Dockerfile, los manifiestos, la migración inicial y el endpoint de salud de TicketGo. Actualizó el informe de arquitectura y el README general. | [Escenarios y localidades](https://github.com/JhonatanTTamayo/ticketgo/pull/5) · [Eventos](https://github.com/JhonatanTTamayo/ticketgo/pull/6) · [Precios](https://github.com/JhonatanTTamayo/ticketgo/pull/7) · [Pruebas de precios](https://github.com/JhonatanTTamayo/ticketgo/commit/e904068) · [Despliegue de TicketGo](https://github.com/JhonatanTTamayo/ticketgo/pull/30) · [Informe y README](https://github.com/JhonatanTTamayo/ticketgo/commit/e569d91) |
+| Juan Pablo | Implementó compras, emisión, consulta y anulación de boletas, y validación de ingreso. Integró la anulación de boletas al cancelar un evento y protegió los cupos frente a compras concurrentes. Añadió pruebas de boletería, reforzó la colección de Bruno, simplificó los manifiestos de Kubernetes y actualizó la guía de despliegue. También simplificó la persistencia de Auditoría con TypeORM. | [Boletas](https://github.com/JhonatanTTamayo/ticketgo/pull/12) · [Compras](https://github.com/JhonatanTTamayo/ticketgo/pull/13) · [Validaciones](https://github.com/JhonatanTTamayo/ticketgo/pull/14) · [Integración de boletería](https://github.com/JhonatanTTamayo/ticketgo/pull/20) · [Persistencia de Auditoría](https://github.com/JhonatanTTamayo/ticketgo/pull/24) · [Kubernetes](https://github.com/JhonatanTTamayo/ticketgo/pull/31) · [Pruebas y guías](https://github.com/JhonatanTTamayo/ticketgo/pull/32) |
+| Ethan López | Implementó el servicio de Auditoría con registro inmutable, filtros e historial. Implementó el Gateway con validación de JWT, enrutamiento y registro de solicitudes. Preparó los manifiestos de Auditoría, Gateway e Ingress, añadió pruebas de Bruno para Auth, Gateway y Auditoría, y escribió una guía de despliegue en Minikube. | [Auditoría](https://github.com/JhonatanTTamayo/ticketgo/pull/16) · [Manifiestos](https://github.com/JhonatanTTamayo/ticketgo/pull/17) · [Gateway](https://github.com/JhonatanTTamayo/ticketgo/pull/18) · [Pruebas en Bruno](https://github.com/JhonatanTTamayo/ticketgo/pull/19) · [Guía de Minikube](https://github.com/JhonatanTTamayo/ticketgo/pull/29) |
 
 ## Convenciones de trabajo
 
@@ -121,7 +123,3 @@ La validación local del 7 de diciembre de 2026 registró **93 solicitudes y 336
 | Consultar boletas de un evento, validar ingreso y consultar reportes | Sí | Eventos propios | — |
 | Anular una boleta individual | Sí | — | — |
 | Administrar usuarios y consultar Auditoría | Sí | — | — |
-
-## Aportes de Isabella
-
-Implementación y pruebas unitarias de escenarios, localidades, eventos y precios. Preparación del Dockerfile, manifiestos y migración inicial de TicketGo para Minikube. El historial conserva los aportes de implementación en las ramas `feature/escenarios-localidades`, `feature/eventos`, `feature/precios`, `feature/pruebas-unitarias` y `feature/ticketgo-k8s`.
