@@ -1,0 +1,36 @@
+meta {
+  name: Crear localidad temporal
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/escenarios/{{escenarioTemporalId}}/localidades
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+body:json {
+  {
+    "nombre": "General temporal",
+    "capacidad": 10
+  }
+}
+
+vars:post-response {
+  localidadTemporalId: res.body.id
+}
+
+tests {
+  test("responde 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("cumple el resultado esperado", function () {
+    expect(res.body.capacidad).to.equal(10);
+  });
+}

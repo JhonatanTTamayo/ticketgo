@@ -1,0 +1,38 @@
+meta {
+  name: Crear escenario temporal
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/ticketgo/escenarios
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+body:json {
+  {
+    "nombre": "Escenario temporal {{sufijo}}",
+    "direccion": "Calle 20",
+    "ciudad": "Bogotá",
+    "capacidad": 20
+  }
+}
+
+vars:post-response {
+  escenarioTemporalId: res.body.id
+}
+
+tests {
+  test("responde 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("cumple el resultado esperado", function () {
+    expect(res.body.capacidad).to.equal(20);
+  });
+}

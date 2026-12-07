@@ -1,0 +1,26 @@
+meta {
+  name: Consultar boleta propia
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/ticketgo/boletas/{{boletaId1}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("cumple el resultado esperado", function () {
+    expect(res.body.id).to.equal(bru.getVar("boletaId1"));
+    expect(res.body.estado).to.equal("ANULADA");
+  });
+}
