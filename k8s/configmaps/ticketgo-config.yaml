@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ticketgo-config
+  namespace: ticketgo
+data:
+  NODE_ENV: "production"
+  PORT: "3000"
+  DB_HOST: "ticketgo-mysql"
+  DB_PORT: "3306"
+  DB_NAME: "ticketgo_db"
+  DB_SYNC: "false"
+  DB_MIGRATIONS_RUN: "true"
+  AUDIT_SERVICE_URL: "http://audit-service:3003"
