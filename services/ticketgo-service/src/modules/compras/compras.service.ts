@@ -61,6 +61,7 @@ export class ComprasService implements CompraService {
         const compradas = await manager.countBy(Boleta, {
           eventoId: evento.id,
           clienteId: actor.id,
+          estado: Not(EstadoBoleta.ANULADA),
         });
 
         if (compradas + solicitadas > 6) {
