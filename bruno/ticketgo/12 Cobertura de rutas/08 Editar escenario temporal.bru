@@ -1,0 +1,32 @@
+meta {
+  name: Editar escenario temporal
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/api/ticketgo/escenarios/{{escenarioTemporalId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+body:json {
+  {
+    "capacidad": 25
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("cumple el resultado esperado", function () {
+    expect(res.body.id).to.equal(bru.getVar("escenarioTemporalId"));
+    expect(res.body.capacidad).to.equal(25);
+  });
+}

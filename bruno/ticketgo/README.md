@@ -4,7 +4,7 @@ Colección de pruebas funcionales y de integración del sistema
 TicketGo, diseñada para verificar el funcionamiento de los
 microservicios y facilitar la sustentación del proyecto.
 
-La colección contiene 78 solicitudes distribuidas en 11 módulos,
+La colección contiene 93 solicitudes distribuidas en 12 módulos,
 con pruebas de autenticación, autorización, reglas de negocio,
 validación de datos, Gateway y Auditoría.
 
@@ -72,7 +72,8 @@ generados durante las etapas anteriores.
 | 09 | Reportes | 7 | Ventas, ocupación y asistencia |
 | 10 | Cancelacion del evento | 5 | Cancelación y anulación de boletas |
 | 11 | Historial de auditoria | 2 | Trazabilidad del evento y permisos |
-| | **Total** | **78** | |
+| 12 | Cobertura de rutas | 15 | Consultas por identificador, edición y eliminación de datos de prueba |
+| | **Total** | **93** | |
 
 ## 4. Variables de entorno
 
@@ -327,11 +328,7 @@ revisar primero la solicitud que genera dichos registros.
 
 ## 11. Estado de validación
 
-- Solicitudes disponibles: 78.
-- Módulos disponibles: 11.
-- Revisión estática de solicitudes: completada.
-- Revisión de variables y dependencias: completada.
-- Ejecución integral contra los microservicios: pendiente.
-
-La ejecución integral debe realizarse con todos los servicios
-disponibles antes de considerar validada la colección.
+- Solicitudes disponibles: 93.
+- Módulos disponibles: 12.
+- Ejecución integral del 7 de diciembre de 2026 con Bruno CLI 4.4.0, mediante el Ingress de Minikube: 93 de 93 solicitudes y 336 de 336 comprobaciones aprobadas.
+- Las sondas `/health` se verificaron dentro del clúster. Los endpoints de ingesta de auditoría se ejercitaron mediante la publicación del Gateway y TicketGo.

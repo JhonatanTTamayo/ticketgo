@@ -1,0 +1,37 @@
+meta {
+  name: Asignar precio al borrador
+  type: http
+  seq: 14
+}
+
+put {
+  url: {{baseUrl}}/api/ticketgo/eventos/{{borradorPreciosId}}/precios
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+body:json {
+  {
+    "precios": [
+      {
+        "localidadId": "{{localidadVipId}}",
+        "precio": 25000
+      }
+    ]
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("cumple el resultado esperado", function () {
+    expect(res.body).to.have.lengthOf(1);
+    expect(res.body[0].precio).to.equal(25000);
+  });
+}

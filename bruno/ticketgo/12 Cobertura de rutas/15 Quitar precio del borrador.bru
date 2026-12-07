@@ -1,0 +1,21 @@
+meta {
+  name: Quitar precio del borrador
+  type: http
+  seq: 15
+}
+
+delete {
+  url: {{baseUrl}}/api/ticketgo/eventos/{{borradorPreciosId}}/precios/{{localidadVipId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOrganizador}}
+}
+
+tests {
+  test("responde 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}
